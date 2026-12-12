@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claim Resolve India</title>
+<style>
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f9fc;color:#062d45}
+header{background:white;padding:22px 7%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px}
+.brand{font-size:27px;font-weight:800;letter-spacing:1px}
+.brand span{color:#00865f}
+nav{display:flex;gap:24px;flex-wrap:wrap}
+nav a{color:#062d45;text-decoration:none;font-weight:600;font-size:14px}
+.notice{background:#fff4cf;color:#725600;text-align:center;padding:10px;font-size:13px}
+.hero{padding:90px 7%;background:linear-gradient(120deg,#062d45,#075c73);color:white}
+.hero h1{font-size:clamp(38px,6vw,68px);max-width:850px;line-height:1.1;margin:20px 0}
+.hero p{font-size:19px;line-height:1.7;max-width:650px;color:#dceef5}
+.eyebrow{font-size:13px;letter-spacing:3px;font-weight:bold;color:#00aedb}
+.btn{display:inline-block;padding:16px 25px;border-radius:8px;background:#00865f;color:white;text-decoration:none;font-weight:bold;border:0;cursor:pointer}
+.hero .btn{background:#f9d32d;color:#062d45;margin-top:20px}
+section{padding:65px 7%}
+h2{font-size:34px;margin-top:10px}
+.services{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:25px}
+.card{background:white;border:1px solid #dce7ee;border-radius:18px;padding:32px;box-shadow:0 8px 30px #062d450b;border-top:5px solid #00aedb}
+.card:nth-child(2){border-top-color:#00865f}
+.number{font-size:35px;color:#00865f;font-weight:bold}
+.card h3{font-size:25px;line-height:1.3}
+.card p,.card li{line-height:1.8;color:#526773}
+.card ul{padding-left:20px}
+.price{font-size:35px;font-weight:bold;margin:20px 0}
+.price small{font-size:14px;font-weight:normal}
+.disabled{background:#e4edf1;color:#526773;cursor:not-allowed}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.step{background:white;padding:24px;border-radius:12px;border:1px solid #dce7ee}
+.step strong{color:#00865f;font-size:26px}
+.step p{line-height:1.6;color:#526773}
+.contact{background:#eaf4f8}
+footer{background:#062d45;color:white;padding:35px 7%;line-height:1.8}
+footer p{color:#c3d9e5;font-size:14px}
+@media(max-width:600px){header{padding:20px 5%}.hero{padding:60px 5%}section{padding:40px 5%}.card{padding:24px}nav{gap:15px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="brand">CLAIM <span>RESOLVE</span></div>
+<nav>
+<a href="#home">Home</a>
+<a href="#services">Our Services</a>
+<a href="#process">Our Process</a>
+<a href="#contact">Contact</a>
+</nav>
+</header>
+
+<div class="notice">
+DEVELOPMENT & TEST MODE — Patient registration and payments are not active.
+</div>
+
+<main>
+<div class="hero" id="home">
+<div class="eyebrow">CLAIM RESOLVE INDIA</div>
+<h1>Clearer Options.<br>Simpler Claims.<br>Stronger Tomorrows.</h1>
+<p>Professional mediclaim documentation and claim review assistance, designed to simplify your health insurance journey.</p>
+<a class="btn" href="#services">Explore Our Services</a>
+</div>
+
+<section id="services">
+<div class="eyebrow">OUR EXPERTISE</div>
+<h2>How Can We Help You?</h2>
+
+<div class="services">
+
+<article class="card">
+<div class="number">01</div>
+<h3>Hospital Mediclaim Documentation</h3>
+<p>Organised documentation support for mediclaim reimbursement.</p>
+<ul>
+<li>Hospital document collection</li>
+<li>Document verification</li>
+<li>Scanning and digitisation</li>
+<li>Expert documentation review</li>
+<li>Claim submission and acknowledgement</li>
+</ul>
+<div class="price">&#8377;99 <small>Registration fee</small></div>
+<button class="btn disabled" disabled>Registration Coming Soon</button>
+<p><small>Service concludes upon claim submission and acknowledgement. Subsequent insurer queries and follow-ups are outside this service.</small></p>
+</article>
+
+<article class="card">
+<div class="number">02</div>
+<h3>Rejected & Partially Settled Claim Review</h3>
+<p>Understand your claim rejection or deduction and explore available options.</p>
+<ul>
+<li>Rejected claim review</li>
+<li>Partial settlement analysis</li>
+<li>Insurance policy analysis</li>
+<li>Document verification</li>
+<li>Resubmission and escalation guidance</li>
+</ul>
+<div class="price">&#8377;99 <small>Initial review registration</small></div>
+<button class="btn disabled" disabled>Registration Coming Soon</button>
+<p><small>If further assistance is appropriate, service charges start at 5% of the approved claim amount, subject to prior agreement.</small></p>
+</article>
+
+</div>
+</section>
+
+<section id="process">
+<div class="eyebrow">SIMPLE & TRANSPARENT</div>
+<h2>Our Process</h2>
+<div class="steps">
+<div class="step"><strong>01</strong><h3>Registration</h3><p>Select the appropriate service.</p></div>
+<div class="step"><strong>02</strong><h3>Documentation</h3><p>Provide the required documents through the authorised process.</p></div>
+<div class="step"><strong>03</strong><h3>Expert Review</h3><p>Our team reviews the available documentation.</p></div>
+<div class="step"><strong>04</strong><h3>Next Steps</h3><p>Receive assistance according to your selected service.</p></div>
+</div>
+</section>
+
+<section class="contact" id="contact">
+<div class="eyebrow">GET IN TOUCH</div>
+<h2>Claim Resolve India</h2>
+<p>Operated by OVISTAA ASSOCIATES</p>
+<p>Surat, Gujarat, India</p>
+<p>Contact: +91 9512662200</p>
+</section>
+</main>
+
+<footer>
+<strong>CLAIM RESOLVE INDIA</strong>
+<p>Your Medical Documents, Organised with Care.</p>
+<p>Claim approval and settlement are subject to insurance policy terms and the insurer's decision. Approval is not guaranteed.</p>
+<p>&copy; 2026 Claim Resolve India. All rights reserved.</p>
+</footer>
+
+</body>
+</html>
