@@ -227,6 +227,33 @@ form h2::after {
   }
 }
 
+/* OVISTAA REGISTRATION HEADER LOGO */
+
+header {
+  position: relative;
+}
+
+header::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 6%;
+  transform: translateY(-50%);
+  width: 260px;
+  height: 75px;
+  background: url("OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png")
+              center / contain no-repeat;
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  header::after {
+    width: 100px;
+    height: 35px;
+    right: 4%;
+  }
+}
+
 </style>
   
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
