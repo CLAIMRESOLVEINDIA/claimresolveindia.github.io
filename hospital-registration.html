@@ -155,6 +155,37 @@ a {
     padding: 20px;
   }
 }
+
+/* OVISTAA LOGO ON SECTION HEADINGS */
+
+form h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+form h2::after {
+  content: "";
+  display: block;
+  width: 150px;
+  height: 42px;
+  flex-shrink: 0;
+  background-image: url("OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png");
+  background-repeat: no-repeat;
+  background-position: right center;
+  background-size: contain;
+}
+
+/* MOBILE SCREEN ADJUSTMENT */
+
+@media (max-width: 600px) {
+  form h2::after {
+    width: 90px;
+    height: 30px;
+  }
+}
+    
 </style>
 </head>
 
