@@ -1,6 +1,32 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claim Resolve | Mediclaim Documentation & Claim Review</title><style>
 :root{--navy:#062d45;--cyan:#00aedb;--green:#00865f;--yellow:#f9d32d;--light:#f1f7fa}*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font:16px/1.65 Arial,sans-serif;color:var(--navy);background:white}a{color:inherit}header{background:white;border-bottom:1px solid #dce8ed}.wrap{max-width:1200px;margin:auto;padding:0 24px}nav{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:18px 0}.brand{font-size:27px;font-weight:900;line-height:1.1;letter-spacing:1px}.brand span{color:var(--green)}.brand small{display:block;font-size:10px;letter-spacing:1px;margin-top:7px}nav a{text-decoration:none;font-weight:bold;margin-left:18px;font-size:14px}.test{text-align:center;background:#fff3ce;padding:8px;font-size:13px}.hero{background:linear-gradient(115deg,#062d45,#07566a);color:white;padding:80px 0}.hero h1{font-size:clamp(38px,5vw,66px);line-height:1.1;margin:18px 0;max-width:800px}.hero p{max-width:680px;font-size:19px}.eyebrow{font-size:12px;font-weight:bold;letter-spacing:3px;color:var(--cyan);text-transform:uppercase}.btn{display:inline-block;background:var(--yellow);color:var(--navy);padding:13px 23px;border-radius:7px;text-decoration:none;font-weight:bold;margin-top:12px}.section{padding:60px 0}.light{background:var(--light)}h2{font-size:clamp(26px,3vw,38px);line-height:1.2;margin:8px 0 24px}h3{line-height:1.3;font-size:23px;margin:12px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.card{background:white;border:1px solid #dce8ed;border-top:5px solid var(--cyan);border-radius:14px;padding:28px;box-shadow:0 8px 24px #062d4509}.card.green{border-top-color:var(--green)}.price{display:flex;gap:24px;flex-wrap:wrap;background:var(--light);padding:18px;border-radius:10px;margin:20px 0}.price strong{display:block;font-size:30px;color:var(--green);line-height:1.2}.price small{display:block}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin:24px 0}.step{border:1px solid #dce8ed;border-radius:10px;padding:18px;background:white}.num{display:inline-grid;place-items:center;background:var(--green);color:white;width:34px;height:34px;border-radius:50%;font-weight:bold}.step h4{margin:10px 0 4px}.step p{margin:0;font-size:14px}.note{border-left:4px solid var(--cyan);background:#e9f6fa;padding:18px;margin-top:24px}.benefits{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;list-style:none;padding:0}.benefits li{background:white;padding:14px;border-radius:8px;border:1px solid #dce8ed}.benefits li:before{content:'✓ ';color:var(--green);font-weight:bold}footer{background:var(--navy);color:white;padding:48px 0}footer a{color:white}.muted{font-size:13px}button:disabled{border:0;padding:12px 18px;border-radius:6px;background:#e4eaed;color:#52626a;font-weight:bold;cursor:not-allowed}@media(max-width:700px){.grid,.benefits{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.hero{padding:50px 0}nav a{margin:0 12px 0 0}.card{padding:20px}}@media(max-width:380px){.steps{grid-template-columns:1fr}}
+  
+/* OVISTAA MAIN HEADER LOGO */
+
+header {
+  position: relative;
+}
+
+header::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 48%;
+  transform: translate(-50%, -50%);
+  width: 220px;
+  height: 55px;
+  background: url("OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png")
+              center / contain no-repeat;
+  pointer-events: none;
+}
+
+@media (max-width: 850px) {
+  header::after {
+    display: none;
+  }
+}
+
 </style></head><body><header><div class="wrap"><nav><div class="brand">CLAIM <span>RESOLVE</span><small>OPERATED BY OVISTAA ASSOCIATES</small></div><div><a href="#home">Home</a><a href="#services">Our Services</a><a href="#hospital">Our Process</a><a href="#contact">Contact</a></div></nav></div></header><div class="test">DEVELOPMENT &amp; TEST MODE — Patient registration and payments are not active.</div>
 <main><section class="hero" id="home"><div class="wrap"><div class="eyebrow">Claim Resolve India · Your mediclaim support partner</div><h1>Clearer Options.<br>Simpler Claims.<br>Stronger Tomorrows.</h1><p>Professional mediclaim reimbursement documentation and expert review of rejected or partially settled health insurance claims.</p><a class="btn" href="#services">Explore Our Services</a></div></section>
 <section class="section light" id="services"><div class="wrap"><div class="eyebrow">Our expertise</div><h2>How can we help you?</h2><div class="grid"><article class="card"><div class="eyebrow">Service 01</div><h3>Mediclaim Reimbursement Documentation</h3><p>From claim intimation to query handling, we simplify reimbursement documentation.</p><div class="price"><div><strong>₹99</strong><small>Registration charge</small></div><div><strong>₹999</strong><small>File processing charge</small></div></div><a class="btn" href="#hospital">Explore documentation service</a></article><article class="card green"><div class="eyebrow">Service 02</div><h3>Rejected &amp; Partially Settled Claim Assistance</h3><p>Know your options. Get an expert review of your health insurance claim before giving up.</p><div class="price"><div><strong>₹99</strong><small>Review and eligibility assessment</small></div><div><strong>From 5%</strong><small>Further service charges, of approved claim amount</small></div></div><a class="btn" href="#review">Explore claim review</a></article></div></div></section>
