@@ -194,6 +194,7 @@ function renderDashboard(data) {
   renderMembership(p);
 
   renderActivity(data.claims || []);
+  updateClaimButtons(p.membershipStatus);
 
 }
 
@@ -559,6 +560,158 @@ $('reset').addEventListener('click', async () => {
 });
 
 </script>
+// EXISTING MEMBER - DEMO CLAIM SYSTEM
 
+const claimButtons =
+  document.querySelectorAll('#overview .services button');
+
+let claimBusy = false;
+let membershipActive = false;
+
+function updateClaimButtons(status) {
+
+  membershipActive = status === 'ACTIVE';
+
+  claimButtons.forEach(button => {
+    button.disabled = !membershipActive || claimBusy;
+  });
+
+}
+
+claimButtons[0].textContent = 'Register Demo Claim';
+
+claimButtons[1].textContent = 'Request Demo Claim Review';
+
+claimButtons[0].addEventListener('click', () => {
+  submitMemberClaim('HOSPITAL');
+});
+
+claimButtons[1].addEventListener('click', () => {
+  submitMemberClaim('REVIEW');
+});
+
+async function submitMemberClaim(service) {
+
+  if (!current || !membershipActive || claimBusy) {
+    return;
+  }
+
+  let claimType = 'REJECTED';
+
+  if (service === 'REVIEW') {
+
+    const selected = prompt(
+      'Select Claim Type:\n' +
+      '1 - REJECTED\n' +
+      '2 - PARTIALLY SETTLED',
+      '1'
+    );
+
+    if (selected !== '1' && selected !== '2') {
+      return;
+    }
+
+    claimType = selected === '2'
+      ? 'PARTIALLY SETTLED'
+      : 'REJECTED';
+
+  }
+
+  if (!confirm(
+    'Submit a fictional DEMO claim?\n' +
+    'Registration Fee: Rs. 0\n' +
+    'No real documents or payments will be used.'
+  )) {
+    return;
+  }
+
+  const user = current;
+
+  claimBusy = true;
+
+  claimButtons.forEach(button => {
+    button.disabled = true;
+  });
+
+  text('message', 'Submitting your demo claim...');
+
+  try {
+
+    const idToken = await user.getIdToken();
+
+    const response = await fetch(GATEWAY_URL, {
+
+      method: 'POST',
+
+      headers: {
+        'Content-Type': 'text/plain;charset=UTF-8'
+      },
+
+      credentials: 'omit',
+      redirect: 'follow',
+
+      body: JSON.stringify({
+        action: 'DEMO_NEW_CLAIM',
+        idToken: idToken,
+        service: service,
+        claimType: claimType,
+        consent: true
+      })
+
+    });
+
+    if (!response.ok) {
+      throw new Error('Connection failed.');
+    }
+
+    const result = await response.json();
+
+    if (
+      result.success !== true ||
+      result.mode !== 'TEST' ||
+      result.customerId !== user.uid ||
+      result.registrationFee !== 0 ||
+      result.paymentStatus !== 'NOT REQUIRED' ||
+      !result.leadId
+    ) {
+      throw new Error('Claim submission failed.');
+    }
+
+    if (auth.currentUser?.uid !== user.uid) {
+      return;
+    }
+
+    await loadCustomerDashboard(user);
+
+    text(
+      'message',
+      'DEMO CLAIM REGISTERED SUCCESSFULLY!\n' +
+      'Claim ID: ' + result.leadId + '\n' +
+      'Customer ID: ' + result.customerId + '\n' +
+      'Registration Fee: Rs. 0\n' +
+      'Payment Status: NOT REQUIRED'
+    );
+
+  } catch (error) {
+
+    membershipActive = false;
+
+    text(
+      'message',
+      'Unable to confirm claim submission. ' +
+      'Check My Claims before retrying.'
+    );
+
+  } finally {
+
+    claimBusy = false;
+
+    claimButtons.forEach(button => {
+      button.disabled = !membershipActive;
+    });
+
+  }
+
+}
 </body>
 </html>
