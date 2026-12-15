@@ -4,30 +4,68 @@
   
 /* OVISTAA MAIN HEADER LOGO */
 
+/* OVISTAA MAIN HEADER LOGO */
+
 header {
   position: relative;
 }
 
-header::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 48%;
-  transform: translate(-50%, -50%);
-  width: 220px;
-  height: 55px;
-  background: url("OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png")
-              center / contain no-repeat;
-  pointer-events: none;
+header nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
 }
 
-@media (max-width: 850px) {
-  header::after {
-    display: none;
+header::after {
+  display: none;
+}
+
+header nav::before {
+  content: "";
+  order: 2;
+  flex: 0 0 160px;
+  height: 45px;
+  background: url("OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png")
+              center / contain no-repeat;
+}
+
+header nav .brand {
+  order: 1;
+}
+
+header nav > div:last-child {
+  order: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+header nav a {
+  margin: 0;
+}
+
+@media (max-width: 1100px) {
+  header nav > div:last-child {
+    width: 100%;
+    justify-content: center;
   }
 }
 
-</style></head><body><header><div class="wrap"><nav><div class="brand">CLAIM <span>RESOLVE</span><small>OPERATED BY OVISTAA ASSOCIATES</small></div><div><a href="#home">Home</a><a href="#services">Our Services</a><a href="#hospital">Our Process</a>
+@media (max-width: 600px) {
+  header nav {
+    justify-content: center;
+  }
+
+  header nav .brand {
+    text-align: center;
+  }
+}
+
+</style>
+</head><body><header><div class="wrap"><nav><div class="brand">CLAIM <span>RESOLVE</span><small>OPERATED BY OVISTAA ASSOCIATES</small></div><div><a href="#home">Home</a><a href="#services">Our Services</a><a href="#hospital">Our Process</a>
   <a href="#contact">Contact</a>
 
 <a href="./customer-login.html"
