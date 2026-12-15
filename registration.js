@@ -16,7 +16,6 @@ const service = location.pathname.endsWith(
   "claim-review-registration.html"
 ) ? "REVIEW" : "HOSPITAL";
 
-let currentUser = null;
 const memberMode =
   new URLSearchParams(location.search)
     .get("member") === "1";
@@ -27,10 +26,23 @@ const registrationPayment =
 const memberPayment =
   document.getElementById("memberPayment");
 
-if (memberMode) {
-  registrationPayment.hidden = true;
+let currentUser = null;
+let membershipVerified = false;
+let submitting = false;
+let submissionLocked = false;
+
+button.disabled = true;
+
+if (memberPayment) {
   memberPayment.hidden = true;
 }
+
+if (memberMode && registrationPayment) {
+  registrationPayment.hidden = true;
+}
+
+// DISPLAY RESULT
+
 function showResult(message, success) {
 
   result.style.background = success
@@ -43,49 +55,100 @@ function showResult(message, success) {
   result.style.borderRadius = "10px";
   result.style.fontWeight = "bold";
   result.style.textAlign = "center";
+  result.style.whiteSpace = "pre-line";
 
   result.textContent = message;
 
 }
 
-button.disabled = true;
+// BACKEND CONNECTION
+
+async function sendRequest(payload, user) {
+
+  const idToken = await user.getIdToken();
+
+  const response = await fetch(GATEWAY_URL, {
+
+    method: "POST",
+
+    headers: {
+      "Content-Type": "text/plain;charset=UTF-8"
+    },
+
+    credentials: "omit",
+    redirect: "follow",
+
+    body: JSON.stringify({
+      ...payload,
+      idToken: idToken
+    })
+
+  });
+
+  if (!response.ok) {
+    throw new Error("Connection failed.");
+  }
+
+  return await response.json();
+
+}
+
+// CUSTOMER AUTHENTICATION
 
 onAuthStateChanged(auth, async (user) => {
 
   currentUser = user;
-button.disabled = true;
+  membershipVerified = false;
+  button.disabled = true;
 
-if (memberMode) {
+  if (memberMode && memberPayment) {
+    memberPayment.hidden = true;
+  }
 
   if (!user) {
-    location.replace("./customer-login.html");
+
+    if (memberMode) {
+      location.replace("./customer-login.html");
+      return;
+    }
+
+    showResult(
+      "Please sign in using your authorised demo account.",
+      false
+    );
+
+    button.disabled = submitting || submissionLocked;
+
     return;
+
   }
+
+  // NEW CUSTOMER DEMO MODE
+
+  if (!memberMode) {
+
+    showResult(
+      "Demo session detected. Use fictional information only.",
+      true
+    );
+
+    button.disabled = submitting || submissionLocked;
+
+    return;
+
+  }
+
+  // EXISTING MEMBER VERIFICATION
 
   showResult("Verifying your membership...", true);
 
   try {
 
-    const idToken = await user.getIdToken();
+    const data = await sendRequest({
 
-    const response = await fetch(GATEWAY_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=UTF-8"
-      },
-      credentials: "omit",
-      redirect: "follow",
-      body: JSON.stringify({
-        action: "CUSTOMER_DASHBOARD",
-        idToken: idToken
-      })
-    });
+      action: "CUSTOMER_DASHBOARD"
 
-    if (!response.ok) {
-      throw new Error("Connection failed.");
-    }
-
-    const data = await response.json();
+    }, user);
 
     if (
       data.success !== true ||
@@ -96,39 +159,70 @@ if (memberMode) {
       throw new Error("Active membership required.");
     }
 
+    if (!registrationPayment || !memberPayment) {
+      throw new Error("Registration section unavailable.");
+    }
+
     registrationPayment.hidden = true;
     memberPayment.hidden = false;
 
-    const email = document.getElementById("emailAddress");
+    const email =
+      document.getElementById("emailAddress");
 
     email.value = user.email;
     email.readOnly = true;
+
+    const emailNote =
+      email.parentElement.querySelector("p");
+
+    if (emailNote) {
+      emailNote.textContent =
+        "Your claim will be linked to your existing customer account.";
+    }
 
     const backLink =
       document.querySelector('a[href="index.html"]');
 
     if (backLink) {
+
       backLink.href = "./customer-dashboard.html";
+
       backLink.textContent = "← Back to Dashboard";
+
     }
 
-    const firstStep = document.querySelector(".steps .step");
+    const firstStep =
+      document.querySelector(".steps .step");
 
     if (firstStep && service === "REVIEW") {
+
       firstStep.innerHTML =
         '<div class="number">1</div>Register ₹0';
+
     }
+
+    membershipVerified = true;
 
     button.textContent = "REGISTER NEW CLAIM";
 
+    button.disabled = submitting || submissionLocked;
+
     showResult(
-      "Active membership verified. No registration payment required. TEST MODE ONLY.",
+      "Active membership verified.\n" +
+      "Registration Charge: ₹0\n" +
+      "TEST MODE — Use fictional information only.",
       true
     );
 
   } catch (error) {
 
-    memberPayment.hidden = true;
+    membershipVerified = false;
+
+    button.disabled = true;
+
+    if (memberPayment) {
+      memberPayment.hidden = true;
+    }
 
     showResult(
       "Unable to verify active membership. Please return to your dashboard.",
@@ -137,128 +231,235 @@ if (memberMode) {
 
   }
 
-  return;
-}
-
-button.disabled = false;
-
-  if (!user) {
-
-    showResult(
-      "TEST MODE: Please sign in using your authorised demo account before submitting.",
-      false
-    );
-
-  } else {
-
-    showResult(
-      "Demo session detected. Use fictional information only.",
-      true
-    );
-
-  }
-
 });
+
+// FORM SUBMISSION
 
 form.addEventListener("submit", async (event) => {
 
   event.preventDefault();
-  if (memberMode) {
-  return;
-}
+
+  if (submitting || submissionLocked) {
+    return;
+  }
 
   if (!currentUser) {
 
-    window.location.href = "customer-login.html";
+    location.href = "./customer-login.html";
+
     return;
 
   }
 
-  const consent = form.querySelector(
-    '[name="consent"]'
-  ).checked;
+  if (memberMode && !membershipVerified) {
+
+    showResult(
+      "Active membership verification required.",
+      false
+    );
+
+    return;
+
+  }
+
+  if (!form.reportValidity()) {
+    return;
+  }
+
+  const consent =
+    form.querySelector('[name="consent"]').checked;
 
   if (!consent) {
 
     showResult("Please confirm demo consent.", false);
+
     return;
 
   }
 
+  const formData = new FormData(form);
+
+  function field(name) {
+
+    return String(formData.get(name) || "").trim();
+
+  }
+
   const claimType = service === "REVIEW"
-    ? document.getElementById("claimType").value
+    ? field("claimType")
     : "REJECTED";
 
-  button.disabled = true;
-  button.textContent = "PROCESSING DEMO REGISTRATION...";
+  const payload = {
 
-  try {
+    action: memberMode
+      ? "DEMO_NEW_CLAIM"
+      : "DEMO_REGISTER",
 
-    const idToken = await currentUser.getIdToken();
+    service: service,
 
-    const response = await fetch(GATEWAY_URL, {
+    claimType: claimType,
 
-      method: "POST",
+    consent: true
 
-      headers: {
-        "Content-Type": "text/plain;charset=UTF-8"
-      },
+  };
 
-      credentials: "omit",
-      redirect: "follow",
+  if (memberMode) {
 
-      body: JSON.stringify({
+    Object.assign(payload, {
 
-        action: "DEMO_REGISTER",
-        idToken: idToken,
-        service: service,
-        claimType: claimType,
-        consent: consent
+      policyHolderName: field("policyHolderName"),
 
-      })
+      patientName: field("patientName"),
+
+      hospitalName: field("hospitalName"),
+
+      hospitalAddress: field("hospitalAddress"),
+
+      mobileNumber: field("mobileNumber"),
+
+      admissionDate: field("admissionDate"),
+
+      diagnosis: field("diagnosis"),
+
+      policyNumber: field("policyNumber"),
+
+      doctorName: field("doctorName")
 
     });
 
-    if (!response.ok) {
-      throw new Error("Connection failed.");
-    }
+  }
 
-    const data = await response.json();
+  submitting = true;
+  button.disabled = true;
+
+  button.textContent = "PROCESSING REGISTRATION...";
+
+  const submittingUser = currentUser;
+
+  try {
+
+    const data = await sendRequest(
+      payload,
+      submittingUser
+    );
 
     if (
       data.success !== true ||
       data.mode !== "TEST" ||
       !data.leadId
     ) {
-      throw new Error("Registration failed.");
+      throw new Error("Registration response unavailable.");
     }
 
-    showResult(
-      "DEMO REGISTRATION SUCCESSFUL!" +
-      "\nLead ID: " + data.leadId +
-      "\nPayment Status: " + data.paymentStatus +
-      "\nNo real payment processed.",
-      true
-    );
+    if (memberMode && (
 
-    result.style.whiteSpace = "pre-line";
+      data.customerId !== submittingUser.uid ||
 
-    result.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
+      Number(data.registrationFee) !== 0 ||
+
+      data.paymentStatus !== "NOT REQUIRED"
+
+    )) {
+
+      throw new Error("Invalid member registration response.");
+
+    }
+
+    if (auth.currentUser?.uid !== submittingUser.uid) {
+      throw new Error("Session changed.");
+    }
+
+    submissionLocked = true;
+
+    if (memberMode) {
+
+      showResult(
+
+        "CLAIM REGISTERED SUCCESSFULLY!\n\n" +
+
+        "Lead ID: " + data.leadId + "\n" +
+
+        "Customer ID: " + data.customerId + "\n" +
+
+        "Registration Fee: ₹0\n" +
+
+        "Payment Status: " + data.paymentStatus + "\n\n" +
+
+        "Your demo claim has been registered.",
+
+        true
+
+      );
+
+      const dashboardLink =
+        document.createElement("a");
+
+      dashboardLink.href =
+        "./customer-dashboard.html";
+
+      dashboardLink.textContent =
+        "RETURN TO DASHBOARD";
+
+      dashboardLink.style.display = "block";
+
+      dashboardLink.style.marginTop = "20px";
+
+      result.appendChild(dashboardLink);
+
+    } else {
+
+      showResult(
+
+        "DEMO REGISTRATION SUCCESSFUL!\n\n" +
+
+        "Lead ID: " + data.leadId + "\n" +
+
+        "Payment Status: " + data.paymentStatus + "\n" +
+
+        "No real payment processed.",
+
+        true
+
+      );
+
+    }
+
+    button.textContent = "REGISTRATION COMPLETED";
 
   } catch (error) {
 
+    submissionLocked = true;
+
     showResult(
-      "Unable to complete demo registration. Check your account and registration records before retrying.",
+
+      "Registration could not be confirmed.\n" +
+
+      "Check your dashboard or registration records before retrying.\n" +
+
+      "Do not submit the same claim again.",
+
       false
+
     );
+
+    button.textContent = "CHECK REGISTRATION STATUS";
 
   } finally {
 
-    button.disabled = false;
-    button.textContent = "TEST REGISTRATION";
+    submitting = false;
+
+    button.disabled =
+      submissionLocked ||
+      !currentUser ||
+      (memberMode && !membershipVerified);
+
+    result.scrollIntoView({
+
+      behavior: "smooth",
+
+      block: "center"
+
+    });
 
   }
 
