@@ -655,21 +655,16 @@ loginForm.addEventListener("submit", async (event) => {
 
     }
 
-    // TEST ONLY:
-    // Confirm authentication and sign out.
-    // Dashboard access will be connected later.
+// CUSTOMER LOGIN SUCCESS
 
-    await signOut(auth);
+showMessage(
+  "Login successful. Opening your dashboard...",
+  "success"
+);
 
-    showMessage(
-
-      "LOGIN SUCCESSFUL. " +
-      "Customer ID: " + customerId +
-      ". Firebase authentication verified.",
-
-      "success"
-
-    );
+setTimeout(() => {
+  window.location.replace("customer-dashboard.html");
+}, 1000);
 
   } catch (error) {
 
