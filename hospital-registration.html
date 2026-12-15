@@ -428,37 +428,9 @@ Operated by OVISTAA ASSOCIATES<br>
 support@claimresolve.in
 </footer>
 
-<script>
 
-document.getElementById("registrationForm")
-.addEventListener("submit", function(event) {
+<script type="module" src="./registration.js"></script>
 
-  event.preventDefault();
-
-  const result = document.getElementById("result");
-
-  result.style.background = "#e8f5e9";
-  result.style.color = "#00865f";
-  result.style.padding = "20px";
-  result.style.border = "2px solid #00865f";
-  result.style.borderRadius = "10px";
-  result.style.fontWeight = "bold";
-  result.style.textAlign = "center";
-
-  result.textContent =
-    "SUCCESS! Demo form validation completed. " +
-    "No actual registration or payment processed.";
-
-  result.scrollIntoView({
-    behavior: "smooth",
-    block: "center"
-  });
-
-  alert("CLAIM RESOLVE - DEMO TEST SUCCESSFUL!");
-
-});
-
-</script>
 
 
 </body>
