@@ -552,7 +552,7 @@ import {
   signInWithEmailAndPassword,
   signOut,
   setPersistence,
-  inMemoryPersistence
+  browserSessionPersistence
 
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
@@ -628,7 +628,7 @@ loginForm.addEventListener("submit", async (event) => {
 
     await setPersistence(
       auth,
-      inMemoryPersistence
+     browserSessionPersistence
     );
 
     const result =
