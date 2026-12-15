@@ -17,7 +17,20 @@ const service = location.pathname.endsWith(
 ) ? "REVIEW" : "HOSPITAL";
 
 let currentUser = null;
+const memberMode =
+  new URLSearchParams(location.search)
+    .get("member") === "1";
 
+const registrationPayment =
+  document.getElementById("registrationPayment");
+
+const memberPayment =
+  document.getElementById("memberPayment");
+
+if (memberMode) {
+  registrationPayment.hidden = true;
+  memberPayment.hidden = true;
+}
 function showResult(message, success) {
 
   result.style.background = success
@@ -37,10 +50,97 @@ function showResult(message, success) {
 
 button.disabled = true;
 
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
 
   currentUser = user;
-  button.disabled = false;
+button.disabled = true;
+
+if (memberMode) {
+
+  if (!user) {
+    location.replace("./customer-login.html");
+    return;
+  }
+
+  showResult("Verifying your membership...", true);
+
+  try {
+
+    const idToken = await user.getIdToken();
+
+    const response = await fetch(GATEWAY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+      credentials: "omit",
+      redirect: "follow",
+      body: JSON.stringify({
+        action: "CUSTOMER_DASHBOARD",
+        idToken: idToken
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("Connection failed.");
+    }
+
+    const data = await response.json();
+
+    if (
+      data.success !== true ||
+      data.profile?.customerId !== user.uid ||
+      data.profile?.membershipStatus !== "ACTIVE" ||
+      auth.currentUser?.uid !== user.uid
+    ) {
+      throw new Error("Active membership required.");
+    }
+
+    registrationPayment.hidden = true;
+    memberPayment.hidden = false;
+
+    const email = document.getElementById("emailAddress");
+
+    email.value = user.email;
+    email.readOnly = true;
+
+    const backLink =
+      document.querySelector('a[href="index.html"]');
+
+    if (backLink) {
+      backLink.href = "./customer-dashboard.html";
+      backLink.textContent = "← Back to Dashboard";
+    }
+
+    const firstStep = document.querySelector(".steps .step");
+
+    if (firstStep && service === "REVIEW") {
+      firstStep.innerHTML =
+        '<div class="number">1</div>Register ₹0';
+    }
+
+    button.textContent = "REGISTER NEW CLAIM";
+
+    showResult(
+      "Active membership verified. No registration payment required. TEST MODE ONLY.",
+      true
+    );
+
+  } catch (error) {
+
+    memberPayment.hidden = true;
+
+    showResult(
+      "Unable to verify active membership. Please return to your dashboard.",
+      false
+    );
+
+  }
+
+  return;
+}
+
+button.disabled = false;
 
   if (!user) {
 
@@ -63,6 +163,9 @@ onAuthStateChanged(auth, (user) => {
 form.addEventListener("submit", async (event) => {
 
   event.preventDefault();
+  if (memberMode) {
+  return;
+}
 
   if (!currentUser) {
 
