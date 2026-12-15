@@ -1,0 +1,764 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Customer Login | Claim Resolve</title>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f0f5f5;
+  color: #062d45;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 450px;
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 12px 40px rgba(6,45,69,0.12);
+}
+
+.header {
+  background: #062d45;
+  color: white;
+  padding: 30px 20px;
+  text-align: center;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 30px;
+}
+
+.header h1 span {
+  color: #4ade80;
+}
+
+.header p {
+  font-size: 11px;
+  letter-spacing: 1px;
+  margin-bottom: 0;
+}
+
+.logo {
+  max-width: 130px;
+  max-height: 65px;
+  object-fit: contain;
+  margin-bottom: 15px;
+}
+
+.content {
+  padding: 30px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  text-align: center;
+}
+
+.subtitle {
+  color: #64748b;
+  font-size: 14px;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #ccd7df;
+  border-radius: 7px;
+  font-size: 15px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #00865f;
+  box-shadow: 0 0 0 3px rgba(0,134,95,0.10);
+}
+
+.field {
+  margin-bottom: 20px;
+}
+
+.password-box {
+  position: relative;
+}
+
+.password-box input {
+  padding-right: 65px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #00865f;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.forgot {
+  text-align: right;
+  margin: -5px 0 22px;
+}
+
+.text-button {
+  border: none;
+  background: transparent;
+  color: #00865f;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 13px;
+  padding: 4px;
+}
+
+.login-button {
+  width: 100%;
+  padding: 15px;
+  border: none;
+  border-radius: 7px;
+  background: #00865f;
+  color: white;
+  font-weight: bold;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.login-button:hover {
+  background: #006b4c;
+}
+
+.login-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.message {
+  display: none;
+  margin-top: 18px;
+  padding: 13px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.success {
+  display: block;
+  background: #e6f6ee;
+  color: #087443;
+}
+
+.error {
+  display: block;
+  background: #fff0f0;
+  color: #b91c1c;
+}
+
+.info {
+  display: block;
+  background: #eef5fa;
+  color: #062d45;
+}
+
+.help {
+  border-top: 1px solid #e2e8f0;
+  margin-top: 25px;
+  padding-top: 20px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.test-warning {
+  background: #fff7e6;
+  color: #92400e;
+  font-size: 11px;
+  padding: 12px;
+  text-align: center;
+  margin-top: 20px;
+  border-radius: 5px;
+  line-height: 1.5;
+}
+
+.footer {
+  background: #062d45;
+  color: white;
+  text-align: center;
+  font-size: 12px;
+  padding: 20px;
+  line-height: 1.8;
+}
+
+.footer a {
+  color: white;
+  text-decoration: none;
+}
+
+.home-link {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  color: #062d45;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+@media(max-width: 480px) {
+  .content {
+    padding: 24px;
+  }
+}
+/* OVISTAA WELCOME ANIMATION */
+
+#welcomeScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: #062d45;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  animation: closeWelcome 0.7s ease 4.5s forwards;
+}
+
+.welcome-text {
+  position: absolute;
+  width: 100%;
+  padding: 20px;
+  color: white;
+  opacity: 0;
+  animation: welcomeText 2.3s ease forwards;
+}
+
+.welcome-text h2 {
+  font-size: 20px;
+  letter-spacing: 6px;
+  font-weight: 400;
+}
+
+.welcome-text h1 {
+  font-size: clamp(25px, 5vw, 42px);
+  letter-spacing: 3px;
+  margin-top: 15px;
+}
+
+.welcome-line {
+  width: 80px;
+  height: 4px;
+  background: #4ade80;
+  margin: 25px auto;
+  border-radius: 10px;
+}
+
+.welcome-logo {
+  position: absolute;
+  width: 85%;
+  max-width: 380px;
+  opacity: 0;
+  animation: showWelcomeLogo 2.5s ease 2s forwards;
+}
+
+.welcome-logo img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+}
+
+.welcome-logo p {
+  color: white;
+  font-size: 13px;
+  letter-spacing: 4px;
+  margin-top: 25px;
+}
+
+@keyframes welcomeText {
+  0% {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  30%, 70% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-15px);
+  }
+}
+
+@keyframes showWelcomeLogo {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+
+  40%, 80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes closeWelcome {
+  to {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+/* LOGIN PAGE LOGO */
+
+.logo {
+  width: 130px;
+  max-width: 130px;
+  max-height: none;
+  height: auto;
+  background: white;
+  padding: 8px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 480px) {
+  .logo {
+    width: 90px;
+    max-width: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #welcomeScreen {
+    display: none;
+  }
+}
+</style>
+
+</head>
+
+<body>
+<!-- OVISTAA ASSOCIATES WELCOME SCREEN -->
+
+<div id="welcomeScreen" aria-hidden="true">
+
+  <div class="welcome-text">
+
+    <h2>WELCOME TO</h2>
+
+    <h1>OVISTAA ASSOCIATES</h1>
+
+    <div class="welcome-line"></div>
+
+  </div>
+
+  <div class="welcome-logo">
+
+    <img
+      src="OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png"
+      alt="OVISTAA ASSOCIATES">
+
+    <p>PRESENTS</p>
+
+  </div>
+
+</div>
+<div class="login-container">
+
+  <div class="header">
+
+    <img
+      class="logo"
+      src="OVISTAA%20Logo%20with%20Green%20Swoosh%20(1).png"
+      alt="OVISTAA ASSOCIATES">
+
+    <h1>CLAIM <span>RESOLVE</span></h1>
+
+    <p>OPERATED BY OVISTAA ASSOCIATES</p>
+
+  </div>
+
+  <div class="content">
+
+    <h2>Welcome Back</h2>
+
+    <p class="subtitle">
+      Sign in to your customer account
+    </p>
+
+    <form id="loginForm">
+
+      <div class="field">
+
+        <label for="email">
+          Registered Email Address
+        </label>
+
+        <input
+          type="email"
+          id="email"
+          placeholder="Enter your email address"
+          autocomplete="username"
+          maxlength="254"
+          required>
+
+      </div>
+
+      <div class="field">
+
+        <label for="password">Password</label>
+
+        <div class="password-box">
+
+          <input
+            type="password"
+            id="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required>
+
+          <button
+            type="button"
+            class="toggle-password"
+            id="togglePassword">
+
+            SHOW
+
+          </button>
+
+        </div>
+
+      </div>
+
+      <div class="forgot">
+
+        <button
+          type="button"
+          class="text-button"
+          id="forgotPassword">
+
+          Forgot Password?
+
+        </button>
+
+      </div>
+
+      <button
+        type="submit"
+        class="login-button"
+        id="loginButton"
+        disabled>
+
+        SECURE LOGIN
+
+      </button>
+
+    </form>
+
+    <div
+      id="message"
+      class="message"
+      role="status"
+      aria-live="polite">
+    </div>
+
+    <div class="help">
+
+      <p>Need help activating your account?</p>
+
+      <button
+        type="button"
+        class="text-button"
+        id="resendActivation">
+
+        Resend Activation Email
+
+      </button>
+
+    </div>
+
+    <a href="index.html" class="home-link">
+      Back to Homepage
+    </a>
+
+    <div class="test-warning">
+
+      DEVELOPMENT & TEST MODE<br>
+      Only authorised demo accounts should be used.
+
+    </div>
+
+  </div>
+
+  <div class="footer">
+
+    <strong>CLAIM RESOLVE</strong><br>
+
+    +91 9512662200<br>
+
+    <a href="mailto:support@claimresolve.in">
+      support@claimresolve.in
+    </a>
+
+  </div>
+
+</div>
+
+
+<script type="module">
+
+import { auth } from "./firebase-config.js";
+
+import {
+
+  signInWithEmailAndPassword,
+  signOut,
+  setPersistence,
+  inMemoryPersistence
+
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+
+
+const loginForm =
+  document.getElementById("loginForm");
+
+const emailInput =
+  document.getElementById("email");
+
+const passwordInput =
+  document.getElementById("password");
+
+const loginButton =
+  document.getElementById("loginButton");
+
+const message =
+  document.getElementById("message");
+
+const togglePassword =
+  document.getElementById("togglePassword");
+
+
+function showMessage(text, type) {
+
+  message.textContent = text;
+
+  message.className = "message " + type;
+
+}
+
+
+// SHOW / HIDE PASSWORD
+
+togglePassword.addEventListener("click", () => {
+
+  const hidden =
+    passwordInput.type === "password";
+
+  passwordInput.type =
+    hidden ? "text" : "password";
+
+  togglePassword.textContent =
+    hidden ? "HIDE" : "SHOW";
+
+});
+
+
+// SECURE LOGIN TEST
+
+loginForm.addEventListener("submit", async (event) => {
+
+  event.preventDefault();
+
+  const email =
+    emailInput.value.trim().toLowerCase();
+
+  const password =
+    passwordInput.value;
+
+  loginButton.disabled = true;
+
+  loginButton.textContent = "SIGNING IN...";
+
+  showMessage(
+    "Verifying your login credentials...",
+    "info"
+  );
+
+  try {
+
+    // Do not persist the session during this demo.
+
+    await setPersistence(
+      auth,
+      inMemoryPersistence
+    );
+
+    const result =
+      await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+      );
+
+    const user = result.user;
+
+    const customerId = user.uid;
+
+    if (!/^CR-U-\d{6,}$/.test(customerId)) {
+
+      await signOut(auth);
+
+      showMessage(
+        "Customer access is unavailable.",
+        "error"
+      );
+
+      return;
+
+    }
+
+    // TEST ONLY:
+    // Confirm authentication and sign out.
+    // Dashboard access will be connected later.
+
+    await signOut(auth);
+
+    showMessage(
+
+      "LOGIN SUCCESSFUL. " +
+      "Customer ID: " + customerId +
+      ". Firebase authentication verified.",
+
+      "success"
+
+    );
+
+  } catch (error) {
+
+    if (error.code === "auth/too-many-requests") {
+
+      showMessage(
+
+        "Too many attempts. Please try again later.",
+
+        "error"
+
+      );
+
+    } else if (
+      error.code === "auth/network-request-failed"
+    ) {
+
+      showMessage(
+
+        "Network error. Check your internet connection.",
+
+        "error"
+
+      );
+
+    } else {
+
+      showMessage(
+
+        "Unable to sign in. Check your email and password.",
+
+        "error"
+
+      );
+
+    }
+
+  } finally {
+
+    passwordInput.value = "";
+
+    loginButton.disabled = false;
+
+    loginButton.textContent = "SECURE LOGIN";
+
+  }
+
+});
+
+
+// FORGOT PASSWORD
+
+document
+  .getElementById("forgotPassword")
+  .addEventListener("click", () => {
+
+    showMessage(
+
+      "Password recovery is currently under development.",
+
+      "info"
+
+    );
+
+  });
+
+
+// RESEND ACTIVATION
+
+document
+  .getElementById("resendActivation")
+  .addEventListener("click", () => {
+
+    showMessage(
+
+      "Activation email recovery is currently under development.",
+
+      "info"
+
+    );
+
+  });
+
+
+// ENABLE LOGIN AFTER FIREBASE LOADS
+
+loginButton.disabled = false;
+
+</script>
+
+</body>
+</html>
