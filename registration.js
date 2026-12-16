@@ -240,8 +240,22 @@ async function requestOtp(verify) {
 // Keep the payment section in its original position AFTER patient details and documents.
 function setupFirstPayment() {
   if (!registrationPayment) throw new Error("Registration payment section missing.");
-  const qr = registrationPayment.querySelector("img");
-  if (qr) qr.parentElement.remove();
+  // Payment artwork is only a preview until real UPI payment is configured.
+  const demoHeading = Array.from(registrationPayment.querySelectorAll("h2"))
+    .find(el => el.textContent.includes("DEMO PAYMENT"));
+  if (demoHeading) {
+    const preview = document.createElement("div");
+    preview.style.cssText = "position:relative;display:block;width:200px;height:200px;margin:14px auto;background:#fff;border:1px solid #ccd6dc;border-radius:12px;overflow:hidden;";
+    const qr = document.createElement("img");
+    qr.src = "./download.png";
+    qr.alt = "Blurred QR preview — not for payment";
+    qr.style.cssText = "width:100%;height:100%;object-fit:contain;filter:blur(11px);pointer-events:none;user-select:none;";
+    const label = document.createElement("div");
+    label.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(6,45,69,.68);font-weight:bold;padding:10px;text-align:center;";
+    label.textContent = "DEMO QR — DO NOT PAY";
+    preview.append(qr, label);
+    demoHeading.insertAdjacentElement("afterend", preview);
+  }
   registrationPayment.querySelector("h2").textContent = "Registration Payment — TEST ONLY";
   registrationPayment.hidden = false;
   if (memberPayment) memberPayment.hidden = true;
