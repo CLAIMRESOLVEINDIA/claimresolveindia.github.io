@@ -1,10 +1,12 @@
 
+
 <!DOCTYPE html>
+
 <html lang="en">
 <head>
 
 <script src="https://www.google.com/recaptcha/api.js" async defer></script>
-  
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hospital Registration | Claim Resolve</title>
@@ -214,6 +216,7 @@ header::after {
 }
    
 </style>
+
 </head>
 
 <body>
@@ -273,14 +276,15 @@ pattern="[6-9][0-9]{9}" maxlength="10" required>
     Email Address *
   </label>
 
-  <input
-    id="emailAddress"
-    name="emailAddress"
-    type="email"
-    maxlength="150"
-    autocomplete="email"
-    required
-  >
+<input
+id="emailAddress"
+name="emailAddress"
+type="email"
+maxlength="150"
+autocomplete="email"
+required
+
+
 
   <p style="font-size:12px;color:#64748b;">
     Your customer login, activation link and
@@ -328,6 +332,7 @@ pattern="[6-9][0-9]{9}" maxlength="10" required>
 
 <label>Policy Copy</label>
 <input type="file" disabled>
+
 <p>Document upload will be enabled after security testing.</p>
 
 </div>
@@ -350,31 +355,9 @@ pattern="[6-9][0-9]{9}" maxlength="10" required>
 
 </div>
 
-<div style="text-align:center; background:#f1f6f9;
-padding:25px; border-radius:12px; margin:25px 0;">
-
-<h2 style="color:#00865f;">
-UPI PAYMENT
-</h2>
-
-<p>Registration Charge</p>
-
-<div class="price">₹99</div>
-
-<img src="download.png"
-alt="Claim Resolve UPI Payment QR Code"
-style="width:220px; max-width:100%;
-margin:20px auto; display:block;">
-
-<p><strong>Scan & Pay using any UPI App</strong></p>
-
-<p>Google Pay | PhonePe | Paytm | BHIM</p>
-
-<p style="color:#b45309;">
-Payment is currently disabled.
-Do not make any payment.
-</p>
-
+<div style="text-align:center; background:#f1f6f9; padding:25px; border-radius:12px; margin:25px 0;">
+<h2 style="color:#00865f;">DEMO PAYMENT — ₹99</h2>
+<p>Do not make any payment. Testing only.</p>
 </div>
 
 <label>Transaction ID</label>
@@ -394,16 +377,16 @@ Do not make any payment.
 
   <div class="fields">
 
-    <div>
-      <div class="price">₹0</div>
-      <p>Registration Charge</p>
-      <p>Covered under your active annual membership.</p>
-    </div>
+<div>
+  <div class="price">₹0</div>
+  <p>Registration Charge</p>
+  <p>Covered under your active annual membership.</p>
+</div>
 
-    <div>
-      <div class="price">₹899</div>
-      <p>File Processing Charge</p>
-    </div>
+<div>
+  <div class="price">₹899</div>
+  <p>File Processing Charge</p>
+</div>
 
   </div>
 
@@ -435,7 +418,7 @@ that I have entered fictional information only.
 
 </div>
 
-<button type="submit">TEST REGISTRATION</button>
+<button type="submit" disabled>TEST REGISTRATION</button>
 
 <div id="result" role="status" aria-live="polite"></div>
 
@@ -450,10 +433,10 @@ Operated by OVISTAA ASSOCIATES<br>
 support@claimresolve.in
 </footer>
 
-
 <script type="module" src="./registration.js"></script>
 
 
 
 </body>
 </html>
+
