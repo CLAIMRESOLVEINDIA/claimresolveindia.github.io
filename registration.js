@@ -3,7 +3,8 @@
 import { auth } from "./firebase-config.js";
 
 import {
-onAuthStateChanged
+onAuthStateChanged, signInWithEmailAndPassword, signOut,
+setPersistence, browserSessionPersistence
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const GATEWAY_URL =
@@ -73,15 +74,15 @@ const response = await fetch(GATEWAY_URL, {
 method: "POST",
 
 headers: {
-  "Content-Type": "text/plain;charset=UTF-8"
+"Content-Type": "text/plain;charset=UTF-8"
 },
 
 credentials: "omit",
 redirect: "follow",
 
 body: JSON.stringify({
-  ...payload,
-  idToken: idToken
+...payload,
+idToken: idToken
 })
 
 });
@@ -118,6 +119,11 @@ let paymentCancel = null;
 let paymentStatus = null;
 let paymentTransaction = null;
 let paymentScreenshot = null;
+let demoLoginPanel = null;
+let demoLoginEmail = null;
+let demoLoginPassword = null;
+let demoLoginButton = null;
+let demoLoginStatus = null;
 let gatedElements = [];
 let gatedControls = [];
 
@@ -149,6 +155,103 @@ paymentStatus.textContent = message;
 paymentStatus.style.color = ok ? "#00865f" : "#92400e";
 }
 
+// First-time TEST sign-in stays inside this page; never navigates away.
+function setDemoLoginVisible(visible) {
+if (!demoLoginPanel) return;
+demoLoginPanel.hidden = !visible;
+demoLoginEmail.disabled = !visible;
+demoLoginPassword.disabled = !visible;
+demoLoginButton.disabled = !visible;
+if (!visible) {
+demoLoginEmail.value = "";
+demoLoginPassword.value = "";
+demoLoginStatus.textContent = "";
+}
+}
+
+function setupDemoLogin() {
+demoLoginPanel = document.createElement("div");
+demoLoginPanel.style.cssText = "margin:18px 0;padding:18px;background:#eef6f7;border:1px solid #c4dbdf;border-radius:9px";
+const title = document.createElement("h3");
+title.textContent = "Demo account sign-in";
+const note = document.createElement("p");
+note.textContent = "Sign in here with your authorised demo account. You will stay on this form.";
+const emailLabel = document.createElement("label");
+emailLabel.htmlFor = "demoLoginEmail";
+emailLabel.textContent = "Demo account email";
+demoLoginEmail = document.createElement("input");
+demoLoginEmail.id = "demoLoginEmail";
+demoLoginEmail.type = "email";
+demoLoginEmail.autocomplete = "username";
+const passwordLabel = document.createElement("label");
+passwordLabel.htmlFor = "demoLoginPassword";
+passwordLabel.textContent = "Password";
+demoLoginPassword = document.createElement("input");
+demoLoginPassword.id = "demoLoginPassword";
+demoLoginPassword.type = "password";
+demoLoginPassword.autocomplete = "current-password";
+demoLoginButton = document.createElement("button");
+demoLoginButton.type = "button";
+demoLoginButton.textContent = "SIGN IN ON THIS PAGE";
+demoLoginButton.style.marginTop = "12px";
+demoLoginStatus = document.createElement("p");
+demoLoginStatus.setAttribute("role", "status");
+demoLoginStatus.setAttribute("aria-live", "polite");
+demoLoginPanel.append(title, note, emailLabel, demoLoginEmail,
+passwordLabel, demoLoginPassword, demoLoginButton, demoLoginStatus);
+paymentContinue.before(demoLoginPanel);
+demoLoginButton.addEventListener("click", signInOnRegistrationPage);
+[demoLoginEmail, demoLoginPassword].forEach(el => {
+el.addEventListener("keydown", event => {
+if (event.key === "Enter") {
+event.preventDefault();
+demoLoginButton.click();
+}
+});
+});
+setDemoLoginVisible(!currentUser);
+}
+
+async function signInOnRegistrationPage() {
+if (memberMode || demoLoginButton.disabled || currentUser) return;
+const email = demoLoginEmail.value.trim().toLowerCase();
+const password = demoLoginPassword.value;
+if (!email || !password) {
+demoLoginStatus.textContent = "Enter your demo account email and password.";
+return;
+}
+demoLoginButton.disabled = true;
+demoLoginEmail.disabled = true;
+demoLoginPassword.disabled = true;
+demoLoginStatus.textContent = "Signing in...";
+try {
+await setPersistence(auth, browserSessionPersistence);
+const credentials = await signInWithEmailAndPassword(auth, email, password);
+if (!/^CR-U-\d{6,}$/.test(credentials.user.uid)) {
+await signOut(auth);
+throw new Error("DEMO_ACCOUNT_REQUIRED");
+}
+demoLoginPassword.value = "";
+setDemoLoginVisible(false);
+showResult("Signed in. Enter the demo transaction ID and select your fictional proof.", true);
+} catch (error) {
+setDemoLoginVisible(true);
+demoLoginPassword.value = "";
+demoLoginStatus.textContent = error.code === "auth/network-request-failed"
+? "Network error. Check your internet connection and retry."
+: error.code === "auth/too-many-requests"
+? "Too many sign-in attempts. Please try later."
+: "Sign-in failed. Check your authorised demo account credentials.";
+demoLoginPassword.focus();
+} finally {
+if (!demoLoginPanel.hidden) {
+demoLoginButton.disabled = false;
+demoLoginEmail.disabled = false;
+demoLoginPassword.disabled = false;
+}
+}
+}
+
 function setupFirstPayment() {
 if (!registrationPayment) throw new Error("Registration payment section missing.");
 // No payable QR, UPI link or real transaction request in TEST mode.
@@ -170,8 +273,8 @@ paymentScreenshot.id = "paymentScreenshot";
 paymentScreenshot.name = "paymentScreenshot";
 paymentScreenshot.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
 paymentScreenshot.multiple = false;
-paymentTransaction.disabled = true;
-paymentScreenshot.disabled = true;
+paymentTransaction.disabled = false;
+paymentScreenshot.disabled = false;
 
 const instruction = document.createElement("p");
 instruction.textContent = "TEST MODE: ₹99 is simulated. Do not pay. Enter a unique DEMO- transaction ID and select one fictional receipt or screenshot (PDF, JPG or PNG, maximum 10 MB).";
@@ -180,7 +283,7 @@ paymentTransaction.before(instruction);
 paymentContinue = document.createElement("button");
 paymentContinue.type = "button";
 paymentContinue.textContent = "UPLOAD DEMO PAYMENT PROOF & CONTINUE";
-paymentContinue.disabled = true;
+paymentContinue.disabled = false;
 paymentContinue.addEventListener("click", continueAfterPayment);
 
 paymentCancel = document.createElement("button");
@@ -194,6 +297,7 @@ paymentStatus = document.createElement("p");
 paymentStatus.setAttribute("role", "status");
 paymentStatus.setAttribute("aria-live", "polite");
 registrationPayment.append(paymentContinue, paymentCancel, paymentStatus);
+setupDemoLogin();
 
 gatedElements = Array.from(form.children).filter(el =>
 ![registrationPayment, memberPayment, result, button].includes(el));
@@ -205,10 +309,10 @@ function resetFirstPayment(message) {
 firstPaymentAttempt = null;
 paymentTransaction.value = "";
 paymentScreenshot.value = "";
-paymentTransaction.disabled = !currentUser;
-paymentScreenshot.disabled = !currentUser;
+paymentTransaction.disabled = false;
+paymentScreenshot.disabled = false;
 paymentContinue.hidden = false;
-paymentContinue.disabled = !currentUser;
+paymentContinue.disabled = false;
 paymentContinue.textContent = "UPLOAD DEMO PAYMENT PROOF & CONTINUE";
 paymentCancel.hidden = true;
 paymentCancel.disabled = false;
@@ -217,7 +321,13 @@ showPaymentStatus(message, true);
 }
 
 async function continueAfterPayment() {
-if (memberMode || submitting || submissionLocked || !currentUser) return;
+if (memberMode || submitting || submissionLocked) return;
+if (!currentUser) {
+setDemoLoginVisible(true);
+showPaymentStatus("Sign in using the demo account on this page before uploading. Your selected file will stay here.", false);
+demoLoginEmail.focus();
+return;
+}
 const user = currentUser;
 if (!firstPaymentAttempt) {
 try {
@@ -337,11 +447,11 @@ input.required = required;
 input.disabled = false;
 
 if (hospitalSection) {
-  const previous = input.previousElementSibling;
-  if (previous?.tagName === "LABEL") {
-    previous.htmlFor = category;
-    previous.textContent = label + " *";
-  }
+const previous = input.previousElementSibling;
+if (previous?.tagName === "LABEL") {
+previous.htmlFor = category;
+previous.textContent = label + " *";
+}
 }
 
 return {category, required, label, input};
@@ -559,27 +669,27 @@ const start = verifyUploadView(await sessionRequest("START_UPLOAD_SESSION", atte
 if (start.sessionStatus !== "OPEN") throw new Error("Upload session is not open.");
 
 const confirmed = new Set(start.documents
-  .filter(d => d.status === "UPLOADED" || d.status === "COMMITTED")
-  .map(d => d.documentId));
+.filter(d => d.status === "UPLOADED" || d.status === "COMMITTED")
+.map(d => d.documentId));
 
 for (let i = 0; i < attempt.documents.length; i++) {
-  const doc = attempt.documents[i];
-  if (confirmed.has(doc.documentId)) continue;
-  button.textContent = "UPLOADING " + (i + 1) + " / " + attempt.documents.length;
-  showResult("Uploading document " + (i + 1) + " of " + attempt.documents.length + "…", true);
+const doc = attempt.documents[i];
+if (confirmed.has(doc.documentId)) continue;
+button.textContent = "UPLOADING " + (i + 1) + " / " + attempt.documents.length;
+showResult("Uploading document " + (i + 1) + " of " + attempt.documents.length + "…", true);
 
-  // Only one document's contents are encoded per request.
-  const reply = verifyUploadView(await sessionRequest("UPLOAD_DOCUMENT", attempt, user, {
-    category:doc.category,
-    documentId:doc.documentId,
-    file:{name:doc.file.name,mimeType:doc.mimeType,base64:await readBase64(doc.file)}
-  }), attempt);
-  if (reply.sessionStatus !== "OPEN" ||
-      !reply.documents.some(d => d.documentId === doc.documentId &&
-        d.category === doc.category && d.status === "UPLOADED")) {
-    throw new Error("Document upload could not be confirmed.");
-  }
-  confirmed.add(doc.documentId);
+// Only one document's contents are encoded per request.
+const reply = verifyUploadView(await sessionRequest("UPLOAD_DOCUMENT", attempt, user, {
+category:doc.category,
+documentId:doc.documentId,
+file:{name:doc.file.name,mimeType:doc.mimeType,base64:await readBase64(doc.file)}
+}), attempt);
+if (reply.sessionStatus !== "OPEN" ||
+!reply.documents.some(d => d.documentId === doc.documentId &&
+d.category === doc.category && d.status === "UPLOADED")) {
+throw new Error("Document upload could not be confirmed.");
+}
+confirmed.add(doc.documentId);
 }
 
 await finalizeMemberAttempt(attempt, user);
@@ -656,28 +766,28 @@ memberPayment.hidden = true;
 if (!user) {
 
 if (memberMode) {
-  location.replace("./customer-login.html");
-  return;
+location.replace("./customer-login.html");
+return;
 }
 
 showResult(
-  "Please sign in using your authorised demo account.",
-  false
+"You can enter demo payment details now. Sign in on this page before uploading.",
+false
 );
-
-paymentContinue.disabled = true;
-paymentTransaction.disabled = true;
-paymentScreenshot.disabled = true;
-const signIn = document.createElement("a");
-signIn.href = "./customer-login.html";
-signIn.textContent = " SIGN IN";
-result.appendChild(signIn);
+setDemoLoginVisible(true);
+paymentContinue.disabled = false;
+paymentTransaction.disabled = Boolean(firstPaymentAttempt);
+paymentScreenshot.disabled = Boolean(firstPaymentAttempt);
+if (firstPaymentAttempt?.confirmed) {
+setPaymentGate(false);
+}
 return;
 
 }
 
 // First-time DEMO runs only under the authenticated test identity.
 if (!memberMode) {
+setDemoLoginVisible(false);
 const email = document.getElementById("emailAddress");
 email.value = user.email || "";
 email.readOnly = true;
@@ -693,6 +803,8 @@ if (!firstPaymentAttempt && !submissionLocked) {
 paymentTransaction.disabled = false;
 paymentScreenshot.disabled = false;
 paymentContinue.disabled = false;
+} else if (firstPaymentAttempt?.confirmed && !submissionLocked) {
+setPaymentGate(true);
 }
 showResult("Signed in for testing. Upload fictional payment proof first.",true);
 return;
@@ -706,58 +818,58 @@ try {
 
 const data = await sendRequest({
 
-  action: "CUSTOMER_DASHBOARD"
+action: "CUSTOMER_DASHBOARD"
 
 }, user);
 
 if (
-  data.success !== true ||
-  data.profile?.customerId !== user.uid ||
-  data.profile?.membershipStatus !== "ACTIVE" ||
-  auth.currentUser?.uid !== user.uid
+data.success !== true ||
+data.profile?.customerId !== user.uid ||
+data.profile?.membershipStatus !== "ACTIVE" ||
+auth.currentUser?.uid !== user.uid
 ) {
-  throw new Error("Active membership required.");
+throw new Error("Active membership required.");
 }
 
 if (!registrationPayment || !memberPayment) {
-  throw new Error("Registration section unavailable.");
+throw new Error("Registration section unavailable.");
 }
 
 registrationPayment.hidden = true;
 memberPayment.hidden = false;
 
 const email =
-  document.getElementById("emailAddress");
+document.getElementById("emailAddress");
 
 email.value = user.email;
 email.readOnly = true;
 
 const emailNote =
-  email.parentElement.querySelector("p");
+email.parentElement.querySelector("p");
 
 if (emailNote) {
-  emailNote.textContent =
-    "Your claim will be linked to your existing customer account.";
+emailNote.textContent =
+"Your claim will be linked to your existing customer account.";
 }
 
 const backLink =
-  document.querySelector('a[href="index.html"]');
+document.querySelector('a[href="index.html"]');
 
 if (backLink) {
 
-  backLink.href = "./customer-dashboard.html";
+backLink.href = "./customer-dashboard.html";
 
-  backLink.textContent = "← Back to Dashboard";
+backLink.textContent = "← Back to Dashboard";
 
 }
 
 const firstStep =
-  document.querySelector(".steps .step");
+document.querySelector(".steps .step");
 
 if (firstStep && service === "REVIEW") {
 
-  firstStep.innerHTML =
-    '<div class="number">1</div>Register ₹0';
+firstStep.innerHTML =
+'<div class="number">1</div>Register ₹0';
 
 }
 
@@ -769,10 +881,10 @@ button.textContent = "REGISTER NEW CLAIM";
 button.disabled = submitting || submissionLocked;
 
 showResult(
-  "Active membership verified.\n" +
-  "Registration Charge: ₹0\n" +
-  "TEST MODE — Use fictional information only.",
-  true
+"Active membership verified.\n" +
+"Registration Charge: ₹0\n" +
+"TEST MODE — Use fictional information only.",
+true
 );
 
 } catch (error) {
@@ -782,12 +894,12 @@ membershipVerified = false;
 button.disabled = true;
 
 if (memberPayment) {
-  memberPayment.hidden = true;
+memberPayment.hidden = true;
 }
 
 showResult(
-  "Unable to verify active membership. Please return to your dashboard.",
-  false
+"Unable to verify active membership. Please return to your dashboard.",
+false
 );
 
 }
@@ -815,8 +927,8 @@ return;
 if (!registrationReady()) {
 
 showResult(
-  memberMode ? "Active membership verification required." : "Upload demo payment proof first.",
-  false
+memberMode ? "Active membership verification required." : "Upload demo payment proof first.",
+false
 );
 
 return;
@@ -858,8 +970,8 @@ const claimType = service === "REVIEW"
 const payload = {
 
 action: memberMode
-  ? "DEMO_NEW_CLAIM"
-  : "DEMO_REGISTER",
+? "DEMO_NEW_CLAIM"
+: "DEMO_REGISTER",
 
 service: service,
 
@@ -872,23 +984,23 @@ consent: true
 {
 Object.assign(payload, {
 
-  policyHolderName: field("policyHolderName"),
+policyHolderName: field("policyHolderName"),
 
-  patientName: field("patientName"),
+patientName: field("patientName"),
 
-  hospitalName: field("hospitalName"),
+hospitalName: field("hospitalName"),
 
-  hospitalAddress: field("hospitalAddress"),
+hospitalAddress: field("hospitalAddress"),
 
-  mobileNumber: field("mobileNumber"),
+mobileNumber: field("mobileNumber"),
 
-  admissionDate: field("admissionDate"),
+admissionDate: field("admissionDate"),
 
-  diagnosis: field("diagnosis"),
+diagnosis: field("diagnosis"),
 
-  policyNumber: field("policyNumber"),
+policyNumber: field("policyNumber"),
 
-  doctorName: field("doctorName")
+doctorName: field("doctorName")
 
 });
 
@@ -897,3 +1009,4 @@ Object.assign(payload, {
 if (!memberMode) payload.transactionId = firstPaymentAttempt.transactionId;
 await runMemberSubmission(payload);
 });
+
