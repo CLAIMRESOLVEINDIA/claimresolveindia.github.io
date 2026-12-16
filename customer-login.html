@@ -663,7 +663,19 @@ showMessage(
 );
 
 setTimeout(() => {
-  window.location.replace("customer-dashboard.html");
+  const requested = new URLSearchParams(location.search)
+  .get("returnTo");
+
+const allowed = [
+  "hospital-registration.html",
+  "claim-review-registration.html"
+];
+
+window.location.replace(
+  allowed.includes(requested)
+    ? requested
+    : "customer-dashboard.html"
+);
 }, 1000);
 
   } catch (error) {
