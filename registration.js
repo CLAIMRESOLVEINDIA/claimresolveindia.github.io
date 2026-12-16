@@ -137,7 +137,7 @@ function setupEmailOtp() {
   otpEmail.required = true;
   otpEmail.type = "email";
   const note = otpEmail.parentElement.querySelector("p");
-  if (note) note.textContent = "Enter your authorised TEST email. Verify it with a six-digit code before submitting.";
+  if (note) note.textContent = "Enter your authorised TEST email. Complete the CAPTCHA and email verification at the bottom of this form.";
 
   otpPanel = document.createElement("div");
   otpPanel.style.cssText = "margin:12px 0;padding:16px;background:#eef6f7;border:1px solid #c4dbdf;border-radius:9px";
@@ -161,7 +161,9 @@ function setupEmailOtp() {
   otpStatus.setAttribute("role", "status");
   otpStatus.setAttribute("aria-live", "polite");
   otpPanel.append(otpSend, label, otpInput, otpVerify, otpStatus);
-  otpEmail.insertAdjacentElement("afterend", otpPanel);
+  const captcha = form.querySelector(".g-recaptcha");
+  if (!captcha || !captcha.parentElement) throw new Error("CAPTCHA widget missing.");
+  captcha.parentElement.insertAdjacentElement("afterend", otpPanel);
   otpSend.addEventListener("click", () => requestOtp(false));
   otpVerify.addEventListener("click", () => requestOtp(true));
   otpEmail.addEventListener("input", () => {
@@ -185,6 +187,16 @@ async function requestOtp(verify) {
   if (verify && !/^\d{6}$/.test(otpInput.value.trim())) {
     otpStatus.textContent = "Enter the six-digit code."; return;
   }
+  let captchaToken = "";
+  if (!verify) {
+    try {
+      captchaToken = window.grecaptcha?.getResponse() || "";
+    } catch (ignored) {}
+    if (!captchaToken) {
+      otpStatus.textContent = "Complete the CAPTCHA checkbox above, then click SEND EMAIL OTP.";
+      return;
+    }
+  }
   otpBusy = true;
   otpSend.disabled = otpVerify.disabled = true;
   const oldReadOnly = otpEmail.readOnly;
@@ -195,6 +207,7 @@ async function requestOtp(verify) {
     const payload = {action:verify ? "VERIFY_REGISTRATION_OTP" : "SEND_REGISTRATION_OTP",
       email, sessionId:otpSessionId};
     if (verify) payload.otp = otpInput.value.trim();
+    else payload.captchaToken = captchaToken;
     const data = await sendRequest(payload, null);
     if (data?.success !== true || data.mode !== "TEST" || data.sessionId !== otpSessionId)
       throw new Error(data?.message || "Email verification could not be confirmed.");
@@ -214,6 +227,9 @@ async function requestOtp(verify) {
   } catch (error) {
     otpStatus.textContent = error.message || "Email verification unavailable. Try again.";
   } finally {
+    if (!verify) {
+      try { window.grecaptcha?.reset(); } catch (ignored) {}
+    }
     otpBusy = false;
     otpSend.disabled = otpVerify.disabled = false;
     otpEmail.readOnly = !!memberAttempt || registrationReady() || oldReadOnly;
