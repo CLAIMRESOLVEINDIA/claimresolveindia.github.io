@@ -3,8 +3,7 @@
 import { auth } from "./firebase-config.js";
 
 import {
-onAuthStateChanged, signInWithEmailAndPassword, signOut,
-setPersistence, browserSessionPersistence
+onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 const GATEWAY_URL =
@@ -67,7 +66,8 @@ result.textContent = message;
 
 async function sendRequest(payload, user) {
 
-const idToken = await user.getIdToken();
+const credentials = user ? (memberMode ? {idToken: await user.getIdToken()} :
+  {email: user.email, registrationToken: user.registrationToken}) : {};
 
 const response = await fetch(GATEWAY_URL, {
 
@@ -82,7 +82,7 @@ redirect: "follow",
 
 body: JSON.stringify({
 ...payload,
-idToken: idToken
+...credentials
 })
 
 });
@@ -115,149 +115,147 @@ let lockedControls = [];
 let restartButton = null;
 let paymentTransaction = null;
 let paymentScreenshot = null;
-let demoLoginPanel = null;
-let demoLoginEmail = null;
-let demoLoginPassword = null;
-let demoLoginButton = null;
-let demoLoginStatus = null;
+let otpSessionId = crypto.randomUUID();
+let otpPanel, otpInput, otpSend, otpVerify, otpStatus, otpEmail;
+let otpBusy = false;
+
+function sameUser(user) {
+  return !!user && (memberMode ? auth.currentUser?.uid === user.uid :
+    currentUser?.uid === user.uid && currentUser.email === user.email &&
+    currentUser.expiresAt > Date.now());
+}
 
 function registrationReady() {
-return memberMode ? membershipVerified :
-Boolean(currentUser && /^CR-U-\d{6,}$/.test(currentUser.uid));
+  return memberMode ? membershipVerified : sameUser(currentUser);
 }
 
-// First-time TEST sign-in stays inside this page; never navigates away.
-function setDemoLoginVisible(visible) {
-if (!demoLoginPanel) return;
-demoLoginPanel.hidden = !visible;
-demoLoginEmail.disabled = !visible;
-demoLoginPassword.disabled = !visible;
-demoLoginButton.disabled = !visible;
-if (!visible) {
-demoLoginEmail.value = "";
-demoLoginPassword.value = "";
-demoLoginStatus.textContent = "";
-}
+function setupEmailOtp() {
+  otpEmail = document.getElementById("emailAddress");
+  if (!otpEmail) throw new Error("Registration email missing.");
+  otpEmail.disabled = false;
+  otpEmail.readOnly = false;
+  otpEmail.required = true;
+  otpEmail.type = "email";
+  const note = otpEmail.parentElement.querySelector("p");
+  if (note) note.textContent = "Enter your authorised TEST email. Verify it with a six-digit code before submitting.";
+
+  otpPanel = document.createElement("div");
+  otpPanel.style.cssText = "margin:12px 0;padding:16px;background:#eef6f7;border:1px solid #c4dbdf;border-radius:9px";
+  otpSend = document.createElement("button");
+  otpSend.type = "button";
+  otpSend.textContent = "SEND EMAIL OTP";
+  const label = document.createElement("label");
+  label.htmlFor = "registrationOtp";
+  label.textContent = "Six-digit verification code";
+  otpInput = document.createElement("input");
+  otpInput.id = "registrationOtp";
+  otpInput.type = "text";
+  otpInput.inputMode = "numeric";
+  otpInput.autocomplete = "one-time-code";
+  otpInput.maxLength = 6;
+  otpInput.dataset.otpControl = "true";
+  otpVerify = document.createElement("button");
+  otpVerify.type = "button";
+  otpVerify.textContent = "VERIFY EMAIL";
+  otpStatus = document.createElement("p");
+  otpStatus.setAttribute("role", "status");
+  otpStatus.setAttribute("aria-live", "polite");
+  otpPanel.append(otpSend, label, otpInput, otpVerify, otpStatus);
+  otpEmail.insertAdjacentElement("afterend", otpPanel);
+  otpSend.addEventListener("click", () => requestOtp(false));
+  otpVerify.addEventListener("click", () => requestOtp(true));
+  otpEmail.addEventListener("input", () => {
+    if (memberAttempt) return;
+    currentUser = null;
+    otpInput.value = "";
+    otpStatus.textContent = "Verify the new email address.";
+    button.disabled = true;
+  });
+  otpInput.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); otpVerify.click(); }
+  });
 }
 
-function setupDemoLogin() {
-demoLoginPanel = document.createElement("div");
-demoLoginPanel.style.cssText = "margin:18px 0;padding:18px;background:#eef6f7;border:1px solid #c4dbdf;border-radius:9px";
-const title = document.createElement("h3");
-title.textContent = "Demo account sign-in";
-const note = document.createElement("p");
-note.textContent = "Sign in here with your authorised demo account. You will stay on this form.";
-const emailLabel = document.createElement("label");
-emailLabel.htmlFor = "demoLoginEmail";
-emailLabel.textContent = "Demo account email";
-demoLoginEmail = document.createElement("input");
-demoLoginEmail.id = "demoLoginEmail";
-demoLoginEmail.type = "email";
-demoLoginEmail.autocomplete = "username";
-const passwordLabel = document.createElement("label");
-passwordLabel.htmlFor = "demoLoginPassword";
-passwordLabel.textContent = "Password";
-demoLoginPassword = document.createElement("input");
-demoLoginPassword.id = "demoLoginPassword";
-demoLoginPassword.type = "password";
-demoLoginPassword.autocomplete = "current-password";
-demoLoginButton = document.createElement("button");
-demoLoginButton.type = "button";
-demoLoginButton.textContent = "SIGN IN ON THIS PAGE";
-demoLoginButton.style.marginTop = "12px";
-demoLoginStatus = document.createElement("p");
-demoLoginStatus.setAttribute("role", "status");
-demoLoginStatus.setAttribute("aria-live", "polite");
-demoLoginPanel.append(title, note, emailLabel, demoLoginEmail,
-passwordLabel, demoLoginPassword, demoLoginButton, demoLoginStatus);
-registrationPayment.append(demoLoginPanel);
-demoLoginButton.addEventListener("click", signInOnRegistrationPage);
-[demoLoginEmail, demoLoginPassword].forEach(el => {
-el.addEventListener("keydown", event => {
-if (event.key === "Enter") {
-event.preventDefault();
-demoLoginButton.click();
-}
-});
-});
-setDemoLoginVisible(!currentUser);
-}
-
-async function signInOnRegistrationPage() {
-if (memberMode || demoLoginButton.disabled || currentUser) return;
-const email = demoLoginEmail.value.trim().toLowerCase();
-const password = demoLoginPassword.value;
-if (!email || !password) {
-demoLoginStatus.textContent = "Enter your demo account email and password.";
-return;
-}
-demoLoginButton.disabled = true;
-demoLoginEmail.disabled = true;
-demoLoginPassword.disabled = true;
-demoLoginStatus.textContent = "Signing in...";
-try {
-await setPersistence(auth, browserSessionPersistence);
-const credentials = await signInWithEmailAndPassword(auth, email, password);
-if (!/^CR-U-\d{6,}$/.test(credentials.user.uid)) {
-await signOut(auth);
-throw new Error("DEMO_ACCOUNT_REQUIRED");
-}
-demoLoginPassword.value = "";
-setDemoLoginVisible(false);
-showResult("Signed in. Complete your fictional details, documents and payment proof, then submit.", true);
-} catch (error) {
-setDemoLoginVisible(true);
-demoLoginPassword.value = "";
-demoLoginStatus.textContent = error.code === "auth/network-request-failed"
-? "Network error. Check your internet connection and retry."
-: error.code === "auth/too-many-requests"
-? "Too many sign-in attempts. Please try later."
-: "Sign-in failed. Check your authorised demo account credentials.";
-demoLoginPassword.focus();
-} finally {
-if (!demoLoginPanel.hidden) {
-demoLoginButton.disabled = false;
-demoLoginEmail.disabled = false;
-demoLoginPassword.disabled = false;
-}
-}
+async function requestOtp(verify) {
+  if (otpBusy || submitting || submissionLocked) return;
+  const email = otpEmail.value.trim().toLowerCase();
+  if (!email || !otpEmail.checkValidity()) {
+    otpStatus.textContent = "Enter a valid email address."; return;
+  }
+  if (verify && !/^\d{6}$/.test(otpInput.value.trim())) {
+    otpStatus.textContent = "Enter the six-digit code."; return;
+  }
+  otpBusy = true;
+  otpSend.disabled = otpVerify.disabled = true;
+  const oldReadOnly = otpEmail.readOnly;
+  otpEmail.readOnly = true;
+  button.disabled = true;
+  try {
+    if (!verify) currentUser = null;
+    const payload = {action:verify ? "VERIFY_REGISTRATION_OTP" : "SEND_REGISTRATION_OTP",
+      email, sessionId:otpSessionId};
+    if (verify) payload.otp = otpInput.value.trim();
+    const data = await sendRequest(payload, null);
+    if (data?.success !== true || data.mode !== "TEST" || data.sessionId !== otpSessionId)
+      throw new Error(data?.message || "Email verification could not be confirmed.");
+    if (verify) {
+      if (!data.emailVerified || typeof data.registrationToken !== "string" ||
+          !Number.isFinite(Number(data.expiresIn)) || Number(data.expiresIn) <= 0) {
+        throw new Error("Verification credential missing.");
+      }
+      currentUser = {uid:otpSessionId, email, registrationToken:data.registrationToken,
+        expiresAt:Date.now()+Number(data.expiresIn)*1000};
+      otpInput.value = "";
+      otpStatus.textContent = "Email verified. Complete the form and submit.";
+      showResult("Email verified for this fictional registration.", true);
+    } else {
+      otpStatus.textContent = "Code sent. Check your email inbox or spam folder.";
+    }
+  } catch (error) {
+    otpStatus.textContent = error.message || "Email verification unavailable. Try again.";
+  } finally {
+    otpBusy = false;
+    otpSend.disabled = otpVerify.disabled = false;
+    otpEmail.readOnly = !!memberAttempt || registrationReady() || oldReadOnly;
+    button.disabled = submissionLocked || !registrationReady();
+  }
 }
 
 // Keep the payment section in its original position AFTER patient details and documents.
 function setupFirstPayment() {
-if (!registrationPayment) throw new Error("Registration payment section missing.");
-const qr = registrationPayment.querySelector("img");
-if (qr) qr.parentElement.remove();
-registrationPayment.querySelector("h2").textContent = "Registration Payment — TEST ONLY";
-registrationPayment.hidden = false;
-if (memberPayment) memberPayment.hidden = true;
+  if (!registrationPayment) throw new Error("Registration payment section missing.");
+  const qr = registrationPayment.querySelector("img");
+  if (qr) qr.parentElement.remove();
+  registrationPayment.querySelector("h2").textContent = "Registration Payment — TEST ONLY";
+  registrationPayment.hidden = false;
+  if (memberPayment) memberPayment.hidden = true;
 
-paymentTransaction = registrationPayment.querySelector("input:not([type=file])");
-paymentScreenshot = registrationPayment.querySelector('input[type="file"]');
-if (!paymentTransaction || !paymentScreenshot) throw new Error("Payment inputs missing.");
-paymentTransaction.id = "transactionId";
-paymentTransaction.name = "transactionId";
-paymentTransaction.placeholder = "DEMO-TEST123";
-paymentTransaction.maxLength = 55;
-paymentTransaction.autocomplete = "off";
-paymentTransaction.required = true;
-paymentTransaction.disabled = false;
-paymentScreenshot.id = "paymentScreenshot";
-paymentScreenshot.name = "paymentScreenshot";
-paymentScreenshot.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-paymentScreenshot.multiple = false;
-paymentScreenshot.required = true;
-paymentScreenshot.disabled = false;
+  paymentTransaction = registrationPayment.querySelector("input:not([type=file])");
+  paymentScreenshot = registrationPayment.querySelector('input[type="file"]');
+  if (!paymentTransaction || !paymentScreenshot) throw new Error("Payment inputs missing.");
+  paymentTransaction.id = "transactionId";
+  paymentTransaction.name = "transactionId";
+  paymentTransaction.placeholder = "DEMO-TEST123";
+  paymentTransaction.maxLength = 50;
+  paymentTransaction.autocomplete = "off";
+  paymentTransaction.required = true;
+  paymentTransaction.disabled = false;
+  paymentScreenshot.id = "paymentScreenshot";
+  paymentScreenshot.name = "paymentScreenshot";
+  paymentScreenshot.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+  paymentScreenshot.multiple = false;
+  paymentScreenshot.required = true;
+  paymentScreenshot.disabled = false;
 
-const instruction = document.createElement("p");
-instruction.textContent = "TEST MODE: ₹99 is simulated. Do not pay. Enter a unique DEMO- transaction ID and select one fictional payment proof (PDF, JPG or PNG, maximum 10 MB).";
-paymentTransaction.before(instruction);
+  const instruction = document.createElement("p");
+  instruction.textContent = "TEST MODE: ₹99 is simulated. Do not pay. Enter a unique DEMO- transaction ID and select one fictional payment proof (PDF, JPG or PNG, maximum 10 MB).";
+  paymentTransaction.before(instruction);
 
-setupDemoLogin();
-enableMemberDocuments();
-button.hidden = false;
-button.textContent = "SUBMIT DEMO REGISTRATION";
-button.disabled = false;
+  setupEmailOtp();
+  enableMemberDocuments();
+  button.hidden = false;
+  button.textContent = "SUBMIT DEMO REGISTRATION";
+  button.disabled = true;
 }
 
 if (!memberMode) setupFirstPayment();
@@ -333,49 +331,49 @@ return allowed[ext];
 }
 
 function makeMemberAttempt(payload, user) {
-if (!documentInputs.length) throw new Error("Document selection unavailable.");
-const docs = [];
-let totalBytes = 0;
-let txn = "";
-// Only the upload order is payment first, to satisfy the existing backend.
-// The visible form stays in patient-details-first order.
-if (!memberMode) {
-txn = paymentTransaction.value.trim().toUpperCase();
-if (!/^DEMO-[A-Z0-9-]{3,50}$/.test(txn)) {
-throw new Error("Enter a unique demo transaction ID, for example DEMO-TEST123.");
-}
-const file = paymentScreenshot.files?.[0];
-if (!file || !file.size || file.size > MAX_FILE_BYTES) {
-throw new Error("Select one fictional payment proof, maximum 10 MB.");
-}
-docs.push({category:"paymentScreenshot", file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
-totalBytes += file.size;
-}
-for (const {category, required, label, input} of documentInputs) {
-const files = Array.from(input.files || []);
-if (required && !files.length) throw new Error("Please select " + label + ".");
-if (files.length > 20) throw new Error(label + ": maximum 20 files.");
-for (const file of files) {
-if (!file.size || file.size > MAX_FILE_BYTES) {
-throw new Error(label + ": each file must be between 1 byte and 10 MB.");
-}
-totalBytes += file.size;
-docs.push({category, file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
-}
-}
-if (docs.length > 50 || totalBytes > MAX_SESSION_BYTES) {
-throw new Error("Maximum 50 files and 200 MB per registration, including payment proof.");
-}
+  if (!documentInputs.length) throw new Error("Document selection unavailable.");
+  const docs = [];
+  let totalBytes = 0;
+  let txn = "";
+  // Only the upload order is payment first, to satisfy the existing backend.
+  // The visible form stays in patient-details-first order.
+  if (!memberMode) {
+    txn = paymentTransaction.value.trim().toUpperCase();
+    if (!/^DEMO-[A-Z0-9-]{3,45}$/.test(txn)) {
+      throw new Error("Enter a unique demo transaction ID, for example DEMO-TEST123.");
+    }
+    const file = paymentScreenshot.files?.[0];
+    if (!file || !file.size || file.size > MAX_FILE_BYTES) {
+      throw new Error("Select one fictional payment proof, maximum 10 MB.");
+    }
+    docs.push({category:"paymentScreenshot", file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
+    totalBytes += file.size;
+  }
+  for (const {category, required, label, input} of documentInputs) {
+    const files = Array.from(input.files || []);
+    if (required && !files.length) throw new Error("Please select " + label + ".");
+    if (files.length > 20) throw new Error(label + ": maximum 20 files.");
+    for (const file of files) {
+      if (!file.size || file.size > MAX_FILE_BYTES) {
+        throw new Error(label + ": each file must be between 1 byte and 10 MB.");
+      }
+      totalBytes += file.size;
+      docs.push({category, file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
+    }
+  }
+  if (docs.length > 50 || totalBytes > MAX_SESSION_BYTES) {
+    throw new Error("Maximum 50 files and 200 MB per registration, including payment proof.");
+  }
 
-const {action, service: ignoredService, ...fields} = payload;
-if (!memberMode) fields.transactionId = txn;
-return {
-userId: user.uid,
-sessionId: crypto.randomUUID(),
-fields,
-documents: docs,
-phase: "UPLOAD"
-};
+  const {action, service: ignoredService, ...fields} = payload;
+  if (!memberMode) fields.transactionId = txn;
+  return {
+    userId: user.uid,
+    sessionId: memberMode ? crypto.randomUUID() : otpSessionId,
+    fields,
+    documents: docs,
+    phase: "UPLOAD"
+  };
 }
 
 function readBase64(file) {
@@ -394,7 +392,7 @@ reader.readAsDataURL(file);
 }
 
 function freezeMemberForm() {
-lockedControls = Array.from(form.querySelectorAll("input, textarea, select"))
+lockedControls = Array.from(form.querySelectorAll("input, textarea, select")).filter(el => !el.dataset.otpControl)
 .map(el => ({el, disabled:el.disabled}));
 lockedControls.forEach(({el}) => { el.disabled = true; });
 }
@@ -414,12 +412,12 @@ return data;
 }
 
 async function sessionRequest(action, attempt, user, extra = {}) {
-if (auth.currentUser?.uid !== user.uid || attempt.userId !== user.uid) {
+if (!sameUser(user) || attempt.userId !== user.uid) {
 throw new Error("Customer session changed.");
 }
 const response = await sendRequest({action, sessionId:attempt.sessionId, ...extra,
-...(memberMode ? {} : {registrationType:"FIRST_TIME"})}, user);
-if (auth.currentUser?.uid !== user.uid) throw new Error("Customer session changed.");
+...(memberMode ? {} : {registrationType:"FIRST_TIME"})}, memberMode ? user : currentUser);
+if (!sameUser(user)) throw new Error("Customer session changed.");
 return response;
 }
 
@@ -478,7 +476,10 @@ finishMemberClaim(final, attempt, user);
 
 async function runMemberSubmission(payload) {
 const user = currentUser;
-if (!user || !registrationReady() || auth.currentUser?.uid !== user.uid) return;
+if (!user || !registrationReady() || !sameUser(user)) {
+  showResult("Email verification expired. Verify again to continue the same session.", false);
+  return;
+}
 
 if (!memberAttempt) {
 try {
@@ -533,8 +534,8 @@ const doc = attempt.documents[i];
 if (confirmed.has(doc.documentId)) continue;
 button.textContent = "UPLOADING " + (i + 1) + " / " + attempt.documents.length;
 showResult(doc.category === "paymentScreenshot"
-? "Uploading demo payment proof…"
-: "Uploading document " + (i + 1) + " of " + attempt.documents.length + "…", true);
+  ? "Uploading demo payment proof…"
+  : "Uploading document " + (i + 1) + " of " + attempt.documents.length + "…", true);
 
 // Only one document's contents are encoded per request.
 const reply = verifyUploadView(await sessionRequest("UPLOAD_DOCUMENT", attempt, user, {
@@ -563,8 +564,7 @@ showResult("Document upload could not be confirmed. Retry to continue the same s
 }
 } finally {
 submitting = false;
-button.disabled = submissionLocked || !registrationReady() ||
-auth.currentUser?.uid !== user.uid;
+button.disabled = submissionLocked || !registrationReady();
 result.scrollIntoView({behavior:"smooth", block:"center"});
 }
 }
@@ -597,6 +597,12 @@ paymentTransaction.value = "";
 paymentScreenshot.value = "";
 paymentTransaction.disabled = false;
 paymentScreenshot.disabled = false;
+currentUser = null;
+otpSessionId = crypto.randomUUID();
+otpEmail.readOnly = false;
+otpEmail.disabled = false;
+otpInput.value = "";
+otpStatus.textContent = "Verify email again for the new registration session.";
 button.textContent = "SUBMIT DEMO REGISTRATION";
 showResult("Session cancelled. Temporary documents are retained. Select new fictional files and proof.",true);
 } else {
@@ -608,66 +614,19 @@ showResult("Session cancellation could not be confirmed. Retry or contact suppor
 } finally {
 submitting = false;
 restartButton.disabled = false;
-button.disabled = submissionLocked || !registrationReady() || auth.currentUser?.uid !== user.uid;
+button.disabled = submissionLocked || !registrationReady();
 }
 }
 
 // CUSTOMER AUTHENTICATION
 
-onAuthStateChanged(auth, async (user) => {
-
+if (memberMode) onAuthStateChanged(auth, async (user) => {
 currentUser = user;
 membershipVerified = false;
-if (memberMode) documentInputs.forEach(({input}) => { input.disabled = true; });
+documentInputs.forEach(({input}) => { input.disabled = true; });
 button.disabled = true;
-
-if (memberMode && memberPayment) {
-memberPayment.hidden = true;
-}
-
-if (!user) {
-
-if (memberMode) {
-location.replace("./customer-login.html");
-return;
-}
-
-setDemoLoginVisible(true);
-const email = document.getElementById("emailAddress");
-if (email) {
-email.value = "";
-email.disabled = true;
-email.readOnly = true;
-const note = email.parentElement.querySelector("p");
-if (note) note.textContent = "Automatically filled after signing in to the demo account.";
-}
-button.disabled = submitting || submissionLocked;
-showResult("Fill the full form with fictional information. Sign in in the payment section before submitting.",false);
-return;
-
-}
-
-// First-time DEMO runs only under the authenticated test identity.
-if (!memberMode) {
-setDemoLoginVisible(false);
-const email = document.getElementById("emailAddress");
-if (email) {
-email.value = user.email || "";
-email.readOnly = true;
-email.disabled = false;
-const emailNote = email.parentElement.querySelector("p");
-if (emailNote) emailNote.textContent = "Signed-in demo account only. No new account is activated during this test.";
-}
-if (memberAttempt && memberAttempt.userId !== user.uid) {
-submissionLocked = true;
-button.disabled = true;
-showResult("Sign-in changed. Reopen the demo form before continuing.",false);
-return;
-}
-button.disabled = submitting || submissionLocked || !registrationReady();
-showResult("Signed in for testing. Complete all details, select documents and payment proof, then submit.",true);
-return;
-}
+if (memberPayment) memberPayment.hidden = true;
+if (!user) { location.replace("./customer-login.html"); return; }
 
 // EXISTING MEMBER VERIFICATION
 
@@ -685,7 +644,7 @@ if (
 data.success !== true ||
 data.profile?.customerId !== user.uid ||
 data.profile?.membershipStatus !== "ACTIVE" ||
-auth.currentUser?.uid !== user.uid
+!sameUser(user)
 ) {
 throw new Error("Active membership required.");
 }
@@ -776,20 +735,19 @@ return;
 }
 
 if (!currentUser) {
-if (memberMode) {
-location.href = "./customer-login.html";
-} else {
-setDemoLoginVisible(true);
-showResult("Sign in in the payment section before submitting. Your entered details stay on this page.",false);
-demoLoginEmail.focus();
-}
-return;
+  if (memberMode) {
+    location.href = "./customer-login.html";
+  } else {
+    showResult("Verify your email before submitting. Your entered details stay on this page.",false);
+    otpEmail.focus();
+  }
+  return;
 }
 
 if (!registrationReady()) {
 
 showResult(
-memberMode ? "Active membership verification required." : "Sign in with your authorised demo account.",
+memberMode ? "Active membership verification required." : "Verify your authorised demo email.",
 false
 );
 
@@ -870,4 +828,5 @@ doctorName: field("doctorName")
 
 await runMemberSubmission(payload);
 });
+
 
