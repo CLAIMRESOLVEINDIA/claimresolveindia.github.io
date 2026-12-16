@@ -67,7 +67,7 @@ result.textContent = message;
 async function sendRequest(payload, user) {
 
 const credentials = user ? (memberMode ? {idToken: await user.getIdToken()} :
-  {email: user.email, registrationToken: user.registrationToken}) : {};
+{email: user.email, registrationToken: user.registrationToken}) : {};
 
 const response = await fetch(GATEWAY_URL, {
 
@@ -120,172 +120,177 @@ let otpPanel, otpInput, otpSend, otpVerify, otpStatus, otpEmail;
 let otpBusy = false;
 
 function sameUser(user) {
-  return !!user && (memberMode ? auth.currentUser?.uid === user.uid :
-    currentUser?.uid === user.uid && currentUser.email === user.email &&
-    currentUser.expiresAt > Date.now());
+return !!user && (memberMode ? auth.currentUser?.uid === user.uid :
+currentUser?.uid === user.uid && currentUser.email === user.email &&
+currentUser.expiresAt > Date.now());
 }
 
 function registrationReady() {
-  return memberMode ? membershipVerified : sameUser(currentUser);
+return memberMode ? membershipVerified : sameUser(currentUser);
 }
 
 function setupEmailOtp() {
-  otpEmail = document.getElementById("emailAddress");
-  if (!otpEmail) throw new Error("Registration email missing.");
-  otpEmail.disabled = false;
-  otpEmail.readOnly = false;
-  otpEmail.required = true;
-  otpEmail.type = "email";
-  const note = otpEmail.parentElement.querySelector("p");
-  if (note) note.textContent = "Enter your authorised TEST email. Complete the CAPTCHA and email verification at the bottom of this form.";
+otpEmail = document.getElementById("emailAddress");
+if (!otpEmail) throw new Error("Registration email missing.");
+otpEmail.disabled = false;
+otpEmail.readOnly = false;
+otpEmail.required = true;
+otpEmail.type = "email";
+const note = otpEmail.parentElement.querySelector("p");
+if (note) note.textContent = "Enter your authorised TEST email. Complete the CAPTCHA and email verification at the bottom of this form.";
 
-  otpPanel = document.createElement("div");
-  otpPanel.style.cssText = "margin:12px 0;padding:16px;background:#eef6f7;border:1px solid #c4dbdf;border-radius:9px";
-  otpSend = document.createElement("button");
-  otpSend.type = "button";
-  otpSend.textContent = "SEND EMAIL OTP";
-  const label = document.createElement("label");
-  label.htmlFor = "registrationOtp";
-  label.textContent = "Six-digit verification code";
-  otpInput = document.createElement("input");
-  otpInput.id = "registrationOtp";
-  otpInput.type = "text";
-  otpInput.inputMode = "numeric";
-  otpInput.autocomplete = "one-time-code";
-  otpInput.maxLength = 6;
-  otpInput.dataset.otpControl = "true";
-  otpVerify = document.createElement("button");
-  otpVerify.type = "button";
-  otpVerify.textContent = "VERIFY EMAIL";
-  otpStatus = document.createElement("p");
-  otpStatus.setAttribute("role", "status");
-  otpStatus.setAttribute("aria-live", "polite");
-  otpPanel.append(otpSend, label, otpInput, otpVerify, otpStatus);
-  const captcha = form.querySelector(".g-recaptcha");
-  if (!captcha || !captcha.parentElement) throw new Error("CAPTCHA widget missing.");
-  captcha.parentElement.insertAdjacentElement("afterend", otpPanel);
-  otpSend.addEventListener("click", () => requestOtp(false));
-  otpVerify.addEventListener("click", () => requestOtp(true));
-  otpEmail.addEventListener("input", () => {
-    if (memberAttempt) return;
-    currentUser = null;
-    otpInput.value = "";
-    otpStatus.textContent = "Verify the new email address.";
-    button.disabled = true;
-  });
-  otpInput.addEventListener("keydown", e => {
-    if (e.key === "Enter") { e.preventDefault(); otpVerify.click(); }
-  });
+otpPanel = document.createElement("div");
+otpPanel.style.cssText = "margin:12px 0;padding:16px;background:#eef6f7;border:1px solid #c4dbdf;border-radius:9px";
+otpSend = document.createElement("button");
+otpSend.type = "button";
+otpSend.textContent = "SEND EMAIL OTP";
+const label = document.createElement("label");
+label.htmlFor = "registrationOtp";
+label.textContent = "Six-digit verification code";
+otpInput = document.createElement("input");
+otpInput.id = "registrationOtp";
+otpInput.type = "text";
+otpInput.inputMode = "numeric";
+otpInput.autocomplete = "one-time-code";
+otpInput.maxLength = 6;
+otpInput.dataset.otpControl = "true";
+otpVerify = document.createElement("button");
+otpVerify.type = "button";
+otpVerify.textContent = "VERIFY EMAIL";
+otpStatus = document.createElement("p");
+otpStatus.setAttribute("role", "status");
+otpStatus.setAttribute("aria-live", "polite");
+otpPanel.append(otpSend, label, otpInput, otpVerify, otpStatus);
+const captcha = form.querySelector(".g-recaptcha");
+if (!captcha || !captcha.parentElement) throw new Error("CAPTCHA widget missing.");
+captcha.parentElement.insertAdjacentElement("afterend", otpPanel);
+otpSend.addEventListener("click", () => requestOtp(false));
+otpVerify.addEventListener("click", () => requestOtp(true));
+otpEmail.addEventListener("input", () => {
+if (memberAttempt) return;
+currentUser = null;
+otpInput.value = "";
+otpStatus.textContent = "Verify the new email address.";
+button.disabled = true;
+});
+otpInput.addEventListener("keydown", e => {
+if (e.key === "Enter") { e.preventDefault(); otpVerify.click(); }
+});
 }
 
 async function requestOtp(verify) {
-  if (otpBusy || submitting || submissionLocked) return;
-  const email = otpEmail.value.trim().toLowerCase();
-  if (!email || !otpEmail.checkValidity()) {
-    otpStatus.textContent = "Enter a valid email address."; return;
-  }
-  if (verify && !/^\d{6}$/.test(otpInput.value.trim())) {
-    otpStatus.textContent = "Enter the six-digit code."; return;
-  }
-  let captchaToken = "";
-  if (!verify) {
-    try {
-      captchaToken = window.grecaptcha?.getResponse() || "";
-    } catch (ignored) {}
-    if (!captchaToken) {
-      otpStatus.textContent = "Complete the CAPTCHA checkbox above, then click SEND EMAIL OTP.";
-      return;
-    }
-  }
-  otpBusy = true;
-  otpSend.disabled = otpVerify.disabled = true;
-  const oldReadOnly = otpEmail.readOnly;
-  otpEmail.readOnly = true;
-  button.disabled = true;
-  try {
-    if (!verify) currentUser = null;
-    const payload = {action:verify ? "VERIFY_REGISTRATION_OTP" : "SEND_REGISTRATION_OTP",
-      email, sessionId:otpSessionId};
-    if (verify) payload.otp = otpInput.value.trim();
-    else payload.captchaToken = captchaToken;
-    const data = await sendRequest(payload, null);
-    if (data?.success !== true || data.mode !== "TEST" || data.sessionId !== otpSessionId)
-      throw new Error(data?.message || "Email verification could not be confirmed.");
-    if (verify) {
-      if (!data.emailVerified || typeof data.registrationToken !== "string" ||
-          !Number.isFinite(Number(data.expiresIn)) || Number(data.expiresIn) <= 0) {
-        throw new Error("Verification credential missing.");
-      }
-      currentUser = {uid:otpSessionId, email, registrationToken:data.registrationToken,
-        expiresAt:Date.now()+Number(data.expiresIn)*1000};
-      otpInput.value = "";
-      otpStatus.textContent = "Email verified. Complete the form and submit.";
-      showResult("Email verified for this fictional registration.", true);
-    } else {
-      otpStatus.textContent = "Code sent. Check your email inbox or spam folder.";
-    }
-  } catch (error) {
-    otpStatus.textContent = error.message || "Email verification unavailable. Try again.";
-  } finally {
-    if (!verify) {
-      try { window.grecaptcha?.reset(); } catch (ignored) {}
-    }
-    otpBusy = false;
-    otpSend.disabled = otpVerify.disabled = false;
-    otpEmail.readOnly = !!memberAttempt || registrationReady() || oldReadOnly;
-    button.disabled = submissionLocked || !registrationReady();
-  }
+if (otpBusy || submitting || submissionLocked) return;
+const email = otpEmail.value.trim().toLowerCase();
+if (!email || !otpEmail.checkValidity()) {
+otpStatus.textContent = "Enter a valid email address."; return;
+}
+if (verify && !/^\d{6}$/.test(otpInput.value.trim())) {
+otpStatus.textContent = "Enter the six-digit code."; return;
+}
+let captchaToken = "";
+if (!verify) {
+try {
+captchaToken = window.grecaptcha?.getResponse() || "";
+} catch (ignored) {}
+if (!captchaToken) {
+otpStatus.textContent = "Complete the CAPTCHA checkbox above, then click SEND EMAIL OTP.";
+return;
+}
+}
+otpBusy = true;
+otpSend.disabled = otpVerify.disabled = true;
+const oldReadOnly = otpEmail.readOnly;
+otpEmail.readOnly = true;
+button.disabled = true;
+try {
+if (!verify) currentUser = null;
+const payload = {action:verify ? "VERIFY_REGISTRATION_OTP" : "SEND_REGISTRATION_OTP",
+email, sessionId:otpSessionId};
+if (verify) payload.otp = otpInput.value.trim();
+else payload.captchaToken = captchaToken;
+const data = await sendRequest(payload, null);
+if (data?.success !== true || data.mode !== "TEST" || data.sessionId !== otpSessionId)
+throw new Error(data?.message || "Email verification could not be confirmed.");
+if (verify) {
+if (!data.emailVerified || typeof data.registrationToken !== "string" ||
+!Number.isFinite(Number(data.expiresIn)) || Number(data.expiresIn) <= 0) {
+throw new Error("Verification credential missing.");
+}
+currentUser = {uid:otpSessionId, email, registrationToken:data.registrationToken,
+expiresAt:Date.now()+Number(data.expiresIn)*1000};
+otpInput.value = "";
+otpStatus.textContent = "Email verified. Complete the form and submit.";
+showResult("Email verified for this fictional registration.", true);
+} else {
+otpStatus.textContent = "Code sent. Check your email inbox or spam folder.";
+}
+} catch (error) {
+otpStatus.textContent = error.message || "Email verification unavailable. Try again.";
+} finally {
+if (!verify) {
+try { window.grecaptcha?.reset(); } catch (ignored) {}
+}
+otpBusy = false;
+otpSend.disabled = otpVerify.disabled = false;
+otpEmail.readOnly = !!memberAttempt || registrationReady() || oldReadOnly;
+button.disabled = submissionLocked || !registrationReady();
+}
 }
 
 // Keep the payment section in its original position AFTER patient details and documents.
 function setupFirstPayment() {
-  if (!registrationPayment) throw new Error("Registration payment section missing.");
-  // Payment artwork is only a preview until real UPI payment is configured.
-  const demoHeading = Array.from(registrationPayment.querySelectorAll("h2"))
-    .find(el => el.textContent.includes("DEMO PAYMENT"));
-  if (demoHeading) {
-    const preview = document.createElement("div");
-    preview.style.cssText = "position:relative;display:block;width:200px;height:200px;margin:14px auto;background:#fff;border:1px solid #ccd6dc;border-radius:12px;overflow:hidden;";
-    const qr = document.createElement("img");
-    qr.src = "./download.png";
-    qr.alt = "Blurred QR preview — not for payment";
-    qr.style.cssText = "width:100%;height:100%;object-fit:contain;filter:blur(11px);pointer-events:none;user-select:none;";
-    const label = document.createElement("div");
-    label.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(6,45,69,.68);font-weight:bold;padding:10px;text-align:center;";
-    label.textContent = "DEMO QR — DO NOT PAY";
-    preview.append(qr, label);
-    demoHeading.insertAdjacentElement("afterend", preview);
-  }
-  registrationPayment.querySelector("h2").textContent = "Registration Payment — TEST ONLY";
-  registrationPayment.hidden = false;
-  if (memberPayment) memberPayment.hidden = true;
+if (!registrationPayment) throw new Error("Registration payment section missing.");
+// Payment artwork is only a preview until real UPI payment is configured.
+const demoHeading = Array.from(registrationPayment.querySelectorAll("h2"))
+.find(el => el.textContent.includes("DEMO PAYMENT"));
+if (demoHeading) {
+const preview = document.createElement("div");
+preview.style.cssText = "position:relative;display:block;width:200px;height:200px;margin:14px auto;background:#fff;border:1px solid #ccd6dc;border-radius:12px;overflow:hidden;";
+const qr = document.createElement("img");
+qr.src = "./download.png";
+qr.alt = "Blurred QR preview — not for payment";
+qr.style.cssText = "width:100%;height:100%;object-fit:contain;filter:blur(11px);pointer-events:none;user-select:none;";
+const label = document.createElement("div");
+label.style.cssText = "position:absolute;inset:0;display:grid;place-items:center;color:#fff;background:rgba(6,45,69,.68);font-weight:bold;padding:10px;text-align:center;";
+label.textContent = "DEMO QR — DO NOT PAY";
+preview.append(qr, label);
+demoHeading.insertAdjacentElement("afterend", preview);
+}
+registrationPayment.querySelector("h2").textContent = "Registration Payment — TEST ONLY";
+registrationPayment.hidden = false;
+if (memberPayment) memberPayment.hidden = true;
 
-  paymentTransaction = registrationPayment.querySelector("input:not([type=file])");
-  paymentScreenshot = registrationPayment.querySelector('input[type="file"]');
-  if (!paymentTransaction || !paymentScreenshot) throw new Error("Payment inputs missing.");
-  paymentTransaction.id = "transactionId";
-  paymentTransaction.name = "transactionId";
-  paymentTransaction.placeholder = "DEMO-TEST123";
-  paymentTransaction.maxLength = 50;
-  paymentTransaction.autocomplete = "off";
-  paymentTransaction.required = true;
-  paymentTransaction.disabled = false;
-  paymentScreenshot.id = "paymentScreenshot";
-  paymentScreenshot.name = "paymentScreenshot";
-  paymentScreenshot.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
-  paymentScreenshot.multiple = false;
-  paymentScreenshot.required = true;
-  paymentScreenshot.disabled = false;
+paymentTransaction = registrationPayment.querySelector("input:not([type=file])");
+paymentScreenshot = registrationPayment.querySelector('input[type="file"]');
+if (!paymentTransaction || !paymentScreenshot) throw new Error("Payment inputs missing.");
+paymentTransaction.id = "transactionId";
+paymentTransaction.name = "transactionId";
+const transactionLabel = registrationPayment.querySelector('label[for="transactionId"]')
+|| paymentTransaction.previousElementSibling;
+if (transactionLabel?.tagName === "LABEL") {
+transactionLabel.hidden = true;
+transactionLabel.style.display = "none";
+}
+paymentTransaction.hidden = true;
+paymentTransaction.style.display = "none";
+paymentTransaction.required = false;
+paymentTransaction.disabled = true;
+paymentScreenshot.id = "paymentScreenshot";
+paymentScreenshot.name = "paymentScreenshot";
+paymentScreenshot.accept = ".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png";
+paymentScreenshot.multiple = false;
+paymentScreenshot.required = true;
+paymentScreenshot.disabled = false;
 
-  const instruction = document.createElement("p");
-  instruction.textContent = "TEST MODE: ₹99 is simulated. Do not pay. Enter a unique DEMO- transaction ID and select one fictional payment proof (PDF, JPG or PNG, maximum 10 MB).";
-  paymentTransaction.before(instruction);
+const instruction = document.createElement("p");
+instruction.textContent = "TEST MODE: ₹99 is simulated. Do not pay. Select one fictional payment proof (PDF, JPG or PNG, maximum 10 MB).";
+paymentTransaction.before(instruction);
 
-  setupEmailOtp();
-  enableMemberDocuments();
-  button.hidden = false;
-  button.textContent = "SUBMIT DEMO REGISTRATION";
-  button.disabled = true;
+setupEmailOtp();
+enableMemberDocuments();
+button.hidden = false;
+button.textContent = "SUBMIT DEMO REGISTRATION";
+button.disabled = true;
 }
 
 if (!memberMode) setupFirstPayment();
@@ -361,49 +366,47 @@ return allowed[ext];
 }
 
 function makeMemberAttempt(payload, user) {
-  if (!documentInputs.length) throw new Error("Document selection unavailable.");
-  const docs = [];
-  let totalBytes = 0;
-  let txn = "";
-  // Only the upload order is payment first, to satisfy the existing backend.
-  // The visible form stays in patient-details-first order.
-  if (!memberMode) {
-    txn = paymentTransaction.value.trim().toUpperCase();
-    if (!/^DEMO-[A-Z0-9-]{3,45}$/.test(txn)) {
-      throw new Error("Enter a unique demo transaction ID, for example DEMO-TEST123.");
-    }
-    const file = paymentScreenshot.files?.[0];
-    if (!file || !file.size || file.size > MAX_FILE_BYTES) {
-      throw new Error("Select one fictional payment proof, maximum 10 MB.");
-    }
-    docs.push({category:"paymentScreenshot", file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
-    totalBytes += file.size;
-  }
-  for (const {category, required, label, input} of documentInputs) {
-    const files = Array.from(input.files || []);
-    if (required && !files.length) throw new Error("Please select " + label + ".");
-    if (files.length > 20) throw new Error(label + ": maximum 20 files.");
-    for (const file of files) {
-      if (!file.size || file.size > MAX_FILE_BYTES) {
-        throw new Error(label + ": each file must be between 1 byte and 10 MB.");
-      }
-      totalBytes += file.size;
-      docs.push({category, file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
-    }
-  }
-  if (docs.length > 50 || totalBytes > MAX_SESSION_BYTES) {
-    throw new Error("Maximum 50 files and 200 MB per registration, including payment proof.");
-  }
+if (!documentInputs.length) throw new Error("Document selection unavailable.");
+const docs = [];
+let totalBytes = 0;
+let txn = "";
+// Only the upload order is payment first, to satisfy the existing backend.
+// The visible form stays in patient-details-first order.
+if (!memberMode) {
+// Unique internal simulated reference, retained in the upload attempt on retry.
+txn = "DEMO-" + crypto.randomUUID().replace(/-/g, "").toUpperCase();
+const file = paymentScreenshot.files?.[0];
+if (!file || !file.size || file.size > MAX_FILE_BYTES) {
+throw new Error("Select one fictional payment proof, maximum 10 MB.");
+}
+docs.push({category:"paymentScreenshot", file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
+totalBytes += file.size;
+}
+for (const {category, required, label, input} of documentInputs) {
+const files = Array.from(input.files || []);
+if (required && !files.length) throw new Error("Please select " + label + ".");
+if (files.length > 20) throw new Error(label + ": maximum 20 files.");
+for (const file of files) {
+if (!file.size || file.size > MAX_FILE_BYTES) {
+throw new Error(label + ": each file must be between 1 byte and 10 MB.");
+}
+totalBytes += file.size;
+docs.push({category, file, mimeType:uploadMimeType(file), documentId:crypto.randomUUID()});
+}
+}
+if (docs.length > 50 || totalBytes > MAX_SESSION_BYTES) {
+throw new Error("Maximum 50 files and 200 MB per registration, including payment proof.");
+}
 
-  const {action, service: ignoredService, ...fields} = payload;
-  if (!memberMode) fields.transactionId = txn;
-  return {
-    userId: user.uid,
-    sessionId: memberMode ? crypto.randomUUID() : otpSessionId,
-    fields,
-    documents: docs,
-    phase: "UPLOAD"
-  };
+const {action, service: ignoredService, ...fields} = payload;
+if (!memberMode) fields.transactionId = txn;
+return {
+userId: user.uid,
+sessionId: memberMode ? crypto.randomUUID() : otpSessionId,
+fields,
+documents: docs,
+phase: "UPLOAD"
+};
 }
 
 function readBase64(file) {
@@ -507,8 +510,8 @@ finishMemberClaim(final, attempt, user);
 async function runMemberSubmission(payload) {
 const user = currentUser;
 if (!user || !registrationReady() || !sameUser(user)) {
-  showResult("Email verification expired. Verify again to continue the same session.", false);
-  return;
+showResult("Email verification expired. Verify again to continue the same session.", false);
+return;
 }
 
 if (!memberAttempt) {
@@ -564,8 +567,8 @@ const doc = attempt.documents[i];
 if (confirmed.has(doc.documentId)) continue;
 button.textContent = "UPLOADING " + (i + 1) + " / " + attempt.documents.length;
 showResult(doc.category === "paymentScreenshot"
-  ? "Uploading demo payment proof…"
-  : "Uploading document " + (i + 1) + " of " + attempt.documents.length + "…", true);
+? "Uploading demo payment proof…"
+: "Uploading document " + (i + 1) + " of " + attempt.documents.length + "…", true);
 
 // Only one document's contents are encoded per request.
 const reply = verifyUploadView(await sessionRequest("UPLOAD_DOCUMENT", attempt, user, {
@@ -625,7 +628,7 @@ restartButton.hidden = true;
 if (!memberMode) {
 paymentTransaction.value = "";
 paymentScreenshot.value = "";
-paymentTransaction.disabled = false;
+paymentTransaction.disabled = true;
 paymentScreenshot.disabled = false;
 currentUser = null;
 otpSessionId = crypto.randomUUID();
@@ -765,13 +768,13 @@ return;
 }
 
 if (!currentUser) {
-  if (memberMode) {
-    location.href = "./customer-login.html";
-  } else {
-    showResult("Verify your email before submitting. Your entered details stay on this page.",false);
-    otpEmail.focus();
-  }
-  return;
+if (memberMode) {
+location.href = "./customer-login.html";
+} else {
+showResult("Verify your email before submitting. Your entered details stay on this page.",false);
+otpEmail.focus();
+}
+return;
 }
 
 if (!registrationReady()) {
@@ -858,5 +861,4 @@ doctorName: field("doctorName")
 
 await runMemberSubmission(payload);
 });
-
 
